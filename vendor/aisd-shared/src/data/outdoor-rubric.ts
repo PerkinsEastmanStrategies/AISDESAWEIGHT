@@ -856,7 +856,7 @@ export const OUTDOOR_SPACES_QUESTIONS: (EsaQuestion & {
     category: "Observational",
     subcategory: "Observational",
     question: "Can outdoor environments function as extensions of the educational environment? (check all that apply)",
-    questionType: "SingleSelect",
+    questionType: "MultiSelect",
     weight: 0,
     required: true,
     gradeApplicability: "ALL",

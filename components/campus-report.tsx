@@ -7,12 +7,9 @@ import { SCORE_BANDS } from "@/lib/format"
 import {
   REPORT_PALETTES,
   hexToRgba,
-  loadReportPaletteId,
-  saveReportPaletteId,
   scoreBandColors,
   scoreBandHex,
   type ReportPalette,
-  type ReportPaletteId,
 } from "@/lib/report-palette"
 import {
   averageScorecard,
@@ -534,47 +531,15 @@ export function CampusReport({
   const totalPages = 2 + focuses.length
   const prepared = formatPreparedDate()
   const scoresAsOf = formatPreparedDate(school.exportedAt)
-  const [paletteId, setPaletteId] = useState<ReportPaletteId>(loadReportPaletteId)
-  const palette = REPORT_PALETTES[paletteId]
+  const palette = REPORT_PALETTES.good
   const expectedSpaces = useMemo(() => expectedSpacesFromRows(spaceTypeRows), [spaceTypeRows])
   const overviewObservations = campusObservationSlots(card, fleet, schoolLevel, expectedSpaces)
-
-  function selectPalette(id: ReportPaletteId) {
-    setPaletteId(id)
-    saveReportPaletteId(id)
-  }
 
   return (
     <ReportPaletteContext.Provider value={palette}>
     <ReportFitProvider>
     <div className="report-print-root space-y-4 print:space-y-0">
       <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
-        <div className="inline-flex items-center rounded-full bg-white p-0.5 text-xs font-semibold shadow-sm ring-1 ring-slate-200">
-          {(["good", "worst"] as const).map((id) => {
-            const option = REPORT_PALETTES[id]
-            const selected = paletteId === id
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => selectPalette(id)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5"
-                style={
-                  selected
-                    ? { backgroundColor: option.navy, color: "#ffffff" }
-                    : { backgroundColor: "transparent", color: option.navy }
-                }
-              >
-                <span className="flex items-center gap-0.5" aria-hidden>
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: option.navy }} />
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: option.blue }} />
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: option.accent }} />
-                </span>
-                {option.label}
-              </button>
-            )
-          })}
-        </div>
         <button
           type="button"
           onClick={() => window.print()}

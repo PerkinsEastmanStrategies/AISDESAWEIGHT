@@ -36685,7 +36685,7 @@
       "subcategory": "Availability",
       "questionId": "OD-030",
       "question": "Is there a play field?",
-      "weight": 9
+      "weight": 0
     },
     {
       "schoolLevel": "HS",

@@ -3,9 +3,12 @@ import { scoreBandId, type ScoreBandId } from "@aisd/shared"
 export const AISD_NAVY = "#243A76"
 export const AISD_BLUE = "#557DBF"
 export const AISD_GREEN = "#57A545"
-export const AISD_GOLD = "#F3BC1A"
 
-export type ReportPaletteId = "good" | "worst"
+/** Near-black navy for text on lighter green / blue fills. */
+const SCORE_TEXT_DARK = "#0F172A"
+const SCORE_TEXT_LIGHT = "#ffffff"
+
+export type ReportPaletteId = "good"
 
 export interface ReportPalette {
   id: ReportPaletteId
@@ -23,38 +26,6 @@ export const REPORT_PALETTES: Record<ReportPaletteId, ReportPalette> = {
     blue: AISD_BLUE,
     accent: AISD_GREEN,
   },
-  worst: {
-    id: "worst",
-    label: "Option 2",
-    navy: AISD_NAVY,
-    blue: AISD_BLUE,
-    accent: AISD_GOLD,
-  },
-}
-
-const PALETTE_STORAGE_KEY = "esa-report-palette"
-
-export function isReportPaletteId(value: string | null | undefined): value is ReportPaletteId {
-  return value === "good" || value === "worst"
-}
-
-export function loadReportPaletteId(): ReportPaletteId {
-  if (typeof window === "undefined") return "good"
-  try {
-    const stored = window.sessionStorage.getItem(PALETTE_STORAGE_KEY)
-    return isReportPaletteId(stored) ? stored : "good"
-  } catch {
-    return "good"
-  }
-}
-
-export function saveReportPaletteId(id: ReportPaletteId): void {
-  if (typeof window === "undefined") return
-  try {
-    window.sessionStorage.setItem(PALETTE_STORAGE_KEY, id)
-  } catch {
-    /* ignore quota */
-  }
 }
 
 function parseHex(hex: string): [number, number, number] {
@@ -62,6 +33,21 @@ function parseHex(hex: string): [number, number, number] {
   const full = value.length === 3 ? value.split("").map((char) => char + char).join("") : value
   const int = Number.parseInt(full, 16)
   return [(int >> 16) & 255, (int >> 8) & 255, int & 255]
+}
+
+function channelLuminance(channel: number): number {
+  const value = channel / 255
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+}
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = parseHex(hex)
+  return 0.2126 * channelLuminance(r) + 0.7152 * channelLuminance(g) + 0.0722 * channelLuminance(b)
+}
+
+/** Dark text on green / light blue fills; white on navy and other dark bands. */
+export function contrastText(background: string): string {
+  return relativeLuminance(background) >= 0.18 ? SCORE_TEXT_DARK : SCORE_TEXT_LIGHT
 }
 
 export function hexToRgba(hex: string, alpha: number): string {
@@ -81,7 +67,7 @@ export function tintHex(hex: string, amount = 0.82): string {
   return mixHex(hex, "#ffffff", amount)
 }
 
-const GOOD_PALETTE_BAND: Record<ScoreBandId, (palette: ReportPalette) => string> = {
+const PALETTE_BAND: Record<ScoreBandId, (palette: ReportPalette) => string> = {
   excellent: (palette) => palette.accent,
   good: (palette) => mixHex(palette.accent, palette.blue, 0.28),
   fair: (palette) => palette.blue,
@@ -89,20 +75,11 @@ const GOOD_PALETTE_BAND: Record<ScoreBandId, (palette: ReportPalette) => string>
   critical: (palette) => palette.navy,
 }
 
-const WORST_PALETTE_BAND: Record<ScoreBandId, (palette: ReportPalette) => string> = {
-  excellent: (palette) => palette.navy,
-  good: (palette) => mixHex(palette.navy, palette.blue, 0.38),
-  fair: (palette) => palette.blue,
-  poor: (palette) => mixHex(palette.blue, palette.accent, 0.5),
-  critical: (palette) => palette.accent,
-}
-
-/** Solid color for the score band in the selected palette. */
+/** Solid color for the score band in the report palette. */
 export function scoreBandHex(score: number | null | undefined, palette: ReportPalette): string {
   const band = scoreBandId(score)
   if (!band) return "#94a3b8"
-  const map = palette.id === "worst" ? WORST_PALETTE_BAND : GOOD_PALETTE_BAND
-  return map[band](palette)
+  return PALETTE_BAND[band](palette)
 }
 
 export function scoreBandColors(
@@ -116,6 +93,6 @@ export function scoreBandColors(
   return {
     fill,
     bg: fill,
-    fg: "#ffffff",
+    fg: contrastText(fill),
   }
 }

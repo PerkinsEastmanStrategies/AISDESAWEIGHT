@@ -42,6 +42,27 @@ export function isShelterInPlaceSafetyLabel(label: string | null | undefined): b
   )
 }
 
+/** Version C (4) marks interior glass covering inventory on these space types only. */
+const INTERIOR_GLASS_COVERING_INVENTORY_QUESTION_IDS = new Set([
+  "MS-023",
+  "MC-028",
+  "EM-023",
+  "LI-012",
+  "MI-013",
+  "HI-018",
+  "DN-026",
+  "RH-016",
+])
+
+export function isInteriorGlassCoveringInventoryOption(input: {
+  questionId?: string | null
+  itemLabel?: string | null
+}): boolean {
+  const id = String(input.questionId ?? "").trim().toUpperCase()
+  if (!INTERIOR_GLASS_COVERING_INVENTORY_QUESTION_IDS.has(id)) return false
+  return /interior windows and doors with glass can be covered/i.test(String(input.itemLabel ?? ""))
+}
+
 /**
  * Version C survey questions whose every option ScoreID ends in `i` (inventory /
  * recorded only) but walk snapshots still store scored unit IDs. Keep this list
@@ -204,6 +225,7 @@ export function isNonScoringQuestion(input: {
   if (isDiningCommonsTackboardQuestion(input.questionId)) return true
   if (isUnscoredAtSchoolClass(input.questionId, input.schoolLevel)) return true
   if (isShelterInPlaceSafetyLabel(input.itemLabel)) return true
+  if (isInteriorGlassCoveringInventoryOption(input)) return true
   if (isSurveyInventoryQuestion(input.questionId)) return true
   if (isSpecialEducationAcousticQuestion(input)) return true
   if (isArtVariedSeatingQuestion(input)) return true

@@ -33,21 +33,31 @@ export function isNonScoringQuestion(
 }
 
 const ELEMENTARY_UNSCORED_QUESTION_IDS = new Set(["DC-008"])
+const HIGH_SCHOOL_UNSCORED_QUESTION_IDS = new Set(["OD-030"])
 
 export function isElementarySchoolClass(schoolClass?: string | null): boolean {
   const value = String(schoolClass ?? "").trim().toUpperCase()
   return value === "ELEM" || value === "ES" || value === "ELEMENTARY"
 }
 
-/** Dining Commons collaboration furniture (DC-008) is recorded at ES but not scored. */
+export function isHighSchoolClass(schoolClass?: string | null): boolean {
+  const value = String(schoolClass ?? "").trim().toUpperCase()
+  return value === "HIGH" || value === "HS" || value === "HIGH SCHOOL"
+}
+
+/** Recorded at that school level but not scored (DC-008 at ES, OD-030 at HS). */
 export function isUnscoredAtSchoolClass(
   questionId: string | null | undefined,
   schoolClass?: string | null,
 ): boolean {
-  if (!ELEMENTARY_UNSCORED_QUESTION_IDS.has(String(questionId ?? "").trim().toUpperCase())) {
-    return false
+  const id = String(questionId ?? "").trim().toUpperCase()
+  if (ELEMENTARY_UNSCORED_QUESTION_IDS.has(id) && isElementarySchoolClass(schoolClass)) {
+    return true
   }
-  return isElementarySchoolClass(schoolClass)
+  if (HIGH_SCHOOL_UNSCORED_QUESTION_IDS.has(id) && isHighSchoolClass(schoolClass)) {
+    return true
+  }
+  return false
 }
 
 /** v3 ItemScoringMode Inventory (or legacy scoreId suffix) — excluded from scoring. */
