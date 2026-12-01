@@ -1311,7 +1311,7 @@ export const CAMPUS_QUESTION_OPTIONS: (EsaQuestionOption & {
   {
     questionId: "GE-010",
     option: "This school is a single story",
-    normalizedScore: null,
+    normalizedScore: 1,
     displayOrder: 10,
     scoreId: "GE-010a",
     itemScoringMode: "SingleResponse" as any,
@@ -1319,7 +1319,7 @@ export const CAMPUS_QUESTION_OPTIONS: (EsaQuestionOption & {
     optionScore: 1,
     maxPoints: 1,
     itemWeight: 1,
-    isExclusionOption: true,
+    isExclusionOption: false,
   } as EsaQuestionOption & Record<string, unknown>,
   {
     questionId: "GE-010",

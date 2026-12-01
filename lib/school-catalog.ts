@@ -1,6 +1,6 @@
 import type { SchoolIndexEntry, SchoolLevel, SchoolSnapshot } from "@/lib/types"
 
-export const HIDDEN_SCHOOL_IDS = new Set(["barton-hills", "casis", "ortega"])
+export const HIDDEN_SCHOOL_IDS = new Set(["casis", "ortega"])
 export const WALKED_SINCE = "2026-09-17T00:00:00.000Z"
 export const MIN_SCORED_UNITS = 100
 

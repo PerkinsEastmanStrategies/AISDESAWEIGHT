@@ -20,6 +20,7 @@ import {
   loadDiscardedRooms,
   mergeDiscardedRooms,
   omitDiscardedRooms,
+  relatedDiscardRooms,
   saveDiscardedRooms,
   type DiscardedRoom,
 } from "@/lib/qa-discard"
@@ -594,10 +595,14 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
       discardedBy: loadSavedEditorName(),
       discardedAt: new Date().toISOString(),
     }
-    setDiscardedRooms(discardQaRoom(entry))
-    if (qaRoomId === room.roomId) setQaRoomId(null)
+    let next = discardQaRoom(entry)
+    const snapshot = snapshots[schoolId]
+    const extras = snapshot ? relatedDiscardRooms(snapshot, room, entry.discardedBy) : []
+    for (const extra of extras) next = discardQaRoom(extra)
+    setDiscardedRooms(next)
+    if (qaRoomId === room.roomId || extras.some((item) => item.roomId === qaRoomId)) setQaRoomId(null)
     setDiscardError(null)
-    void saveQaDiscardLive(entry).catch((error) => {
+    void Promise.all([entry, ...extras].map((item) => saveQaDiscardLive(item))).catch((error) => {
       setDiscardError(error instanceof Error ? error.message : "Could not save discarded room")
     })
   }
@@ -922,6 +927,8 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
                   snapshot={qaAligned}
                   resolver={resolver ?? undefined}
                   baseline={baseline ?? undefined}
+                  allowDiscard={view === "aisd"}
+                  onDiscardRoom={view === "aisd" ? discardActiveRoom : undefined}
                 />
               ) : null}
               {view === "aisd" && qaCard ? (
@@ -950,6 +957,7 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
                   onSelectRoom={setQaRoomId}
                   allowDiscard
                   onDiscardRoom={discardActiveRoom}
+                  includeAisdComments={isFeedbackHandoff(activeHandoff)}
                   allowScoringNotes
                   resolver={resolver ?? undefined}
                   baseline={baseline ?? undefined}

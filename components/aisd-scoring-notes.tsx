@@ -10,7 +10,7 @@ import {
   addScoringCommentLive,
   emptyScoringNotes,
   fetchScoringNotes,
-  notesForStream,
+  notesForStreams,
   type QaNoteStream,
   type QaScoringComment,
   type QaScoringNotes,
@@ -44,12 +44,16 @@ export function AisdScoringNotes({
   overallScore,
   focusAreas,
   stream = "internal",
+  includeAisdComments = false,
 }: {
   schoolId: string
   overallScore: number | null
   focusAreas: ScoreNode[]
   stream?: QaNoteStream
+  includeAisdComments?: boolean
 }) {
+  const displayStreams: QaNoteStream[] =
+    includeAisdComments && stream === "internal" ? ["internal", "aisd"] : [stream]
   const scoringFocusAreas = useMemo(
     () => focusAreas.filter((area) => !isHiddenReportLabel(area.label)),
     [focusAreas],
@@ -79,7 +83,7 @@ export function AisdScoringNotes({
       try {
         const loaded = await fetchScoringNotes(schoolId)
         if (cancelled || savingRef.current) return
-        setNotes(notesForStream(loaded, stream))
+        setNotes(notesForStreams(loaded, displayStreams))
         if (!background) setError(null)
       } catch (caught) {
         if (!cancelled && !background) {
@@ -96,7 +100,7 @@ export function AisdScoringNotes({
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [schoolId, stream])
+  }, [schoolId, stream, includeAisdComments])
 
   async function addComment(topic: string) {
     const name = author.trim()
@@ -115,7 +119,7 @@ export function AisdScoringNotes({
     setError(null)
     try {
       const saved = await addScoringCommentLive({ schoolId, topic, author: name, text, stream })
-      setNotes(notesForStream(saved, stream))
+      setNotes(notesForStreams(saved, displayStreams))
       setDrafts((current) => ({ ...current, [topic]: "" }))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save scoring notes")
@@ -137,7 +141,9 @@ export function AisdScoringNotes({
         <div>
           <h4 className="text-sm font-semibold text-slate-900">QA notes</h4>
           <p className="mt-0.5 text-xs text-slate-600">
-            Tag someone with @name. Tagged comments stay in Internal QA Mentions.
+            {includeAisdComments
+              ? "AISD comments from the return are shown here. Tag someone with @name."
+              : "Tag someone with @name. Tagged comments stay in Internal QA Mentions."}
           </p>
         </div>
       </div>

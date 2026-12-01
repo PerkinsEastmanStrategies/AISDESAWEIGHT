@@ -15,9 +15,14 @@ export function inferNoteStream(schoolId: string, comment?: { stream?: string | 
 }
 
 export function notesForStream(notes: QaScoringNotes, stream: QaNoteStream): QaScoringNotes {
+  return notesForStreams(notes, [stream])
+}
+
+export function notesForStreams(notes: QaScoringNotes, streams: QaNoteStream[]): QaScoringNotes {
+  const allowed = new Set(streams)
   const threads: Record<string, QaScoringComment[]> = {}
   for (const [topic, comments] of Object.entries(notes.threads)) {
-    const kept = comments.filter((comment) => inferNoteStream(notes.schoolId, comment) === stream)
+    const kept = comments.filter((comment) => allowed.has(inferNoteStream(notes.schoolId, comment)))
     if (kept.length) threads[topic] = kept
   }
   return { ...notes, threads }
@@ -34,7 +39,7 @@ export function isQuestionNoteTopic(topic: string): boolean {
 export function parseQuestionNoteTopic(topic: string): { roomId: string; questionId: string } | null {
   if (!isQuestionNoteTopic(topic)) return null
   const rest = topic.slice(QUESTION_NOTE_PREFIX.length)
-  const index = rest.indexOf("::")
+  const index = rest.lastIndexOf("::")
   if (index <= 0) return null
   return { roomId: rest.slice(0, index), questionId: rest.slice(index + 2) }
 }

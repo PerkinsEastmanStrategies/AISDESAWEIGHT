@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react"
+import { ChevronLeft, ChevronRight, RotateCcw, Trash2 } from "lucide-react"
 import {
   PhotoLightbox,
   PhotoThumbs,
@@ -10,6 +10,8 @@ import {
   useRoomPhotos,
 } from "@/components/room-photos"
 import { FloorPlanPanel } from "@/components/floor-plan-panel"
+import { QaDiscardDialog } from "@/components/qa-discard-dialog"
+import { displayQaRoomName } from "@/lib/qa-room-label"
 import { RoomQuestionReview } from "@/components/room-question-review"
 import { displayUnitsForRoom } from "@/lib/qa-room-questions"
 import { ScoreBadge, ScoreBar, DeltaChip, BigScore } from "@/components/score-badge"
@@ -96,7 +98,7 @@ function questionLabel(rooms: ScoredRoom[], roomId: string, questionId: string) 
   const room = rooms.find((item) => item.roomId === roomId)
   const unit = room?.units.find((item) => item.questionId === questionId)
   return {
-    roomName: room?.roomName ?? roomId,
+    roomName: room ? displayQaRoomName(room) : roomId,
     spaceType: room?.spaceType ?? "",
     focus: room?.focusAreaLabel ?? "",
     question: unit?.question ?? questionId,
@@ -166,13 +168,23 @@ export function AisdQaPanel({
   snapshot,
   resolver,
   baseline,
+  allowDiscard = false,
+  onDiscardRoom,
 }: {
   card: SchoolScorecard
   snapshot: SchoolSnapshot
   resolver?: WeightResolver
   baseline?: WeightResolver
+  allowDiscard?: boolean
+  onDiscardRoom?: (room: {
+    roomId: string
+    roomName: string
+    spaceType: string
+    neighborhood?: string
+  }) => void
 }) {
   const [drill, setDrill] = useState<Drill>({ level: "campus" })
+  const [discardOpen, setDiscardOpen] = useState(false)
   const [frozenEdits, setFrozenEdits] = useState<QaEditRecord[]>([])
   const [sandboxEdits, setSandboxEdits] = useState<QaEditRecord[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -457,7 +469,13 @@ export function AisdQaPanel({
                       className="flex w-full items-center justify-between gap-3 py-3 text-left hover:bg-slate-50"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-slate-900">{room.label}</span>
+                        <span className="block truncate text-sm font-semibold text-slate-900">
+                          {displayQaRoomName({
+                            roomId: room.roomId ?? "",
+                            roomName: room.label,
+                            spaceType: drill.space,
+                          })}
+                        </span>
                         {room.countLabel ? (
                           <span className="block truncate text-[11px] text-slate-500">{room.countLabel}</span>
                         ) : null}
@@ -503,7 +521,7 @@ export function AisdQaPanel({
               {drill.level === "questions" ? (
                 <>
                   <Crumb
-                    label={selectedSnapshotRoom.roomName}
+                    label={displayQaRoomName(selectedSnapshotRoom)}
                     onClick={() =>
                       setDrill({
                         level: "room",
@@ -517,12 +535,12 @@ export function AisdQaPanel({
                   <Crumb label="Questions" current />
                 </>
               ) : (
-                <Crumb label={selectedSnapshotRoom.roomName} current />
+                <Crumb label={displayQaRoomName(selectedSnapshotRoom)} current />
               )}
             </Breadcrumbs>
             <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-slate-900">{selectedSnapshotRoom.roomName}</h3>
+                <h3 className="text-lg font-semibold text-slate-900">{displayQaRoomName(selectedSnapshotRoom)}</h3>
                 <p className="text-sm text-slate-500">
                   {selectedSnapshotRoom.spaceType}
                   {selectedSnapshotRoom.neighborhood
@@ -537,6 +555,21 @@ export function AisdQaPanel({
                 <ScoreBadge score={selectedRoomNode?.score ?? null} />
               </div>
             </div>
+            {allowDiscard && onDiscardRoom ? (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-rose-900/90">
+                  Remove this room from the campus survey if it should not be reviewed or scored.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDiscardOpen(true)}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-rose-800"
+                >
+                  <Trash2 size={15} />
+                  Discard room
+                </button>
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={() =>
@@ -708,6 +741,20 @@ export function AisdQaPanel({
           />
         </div>
       </div>
+      {discardOpen && selectedSnapshotRoom ? (
+        <QaDiscardDialog
+          roomName={displayQaRoomName(selectedSnapshotRoom)}
+          schoolName={card.schoolName}
+          onCancel={() => setDiscardOpen(false)}
+          onConfirm={() => {
+            setDiscardOpen(false)
+            onDiscardRoom?.(selectedSnapshotRoom)
+            if (drill.level === "room" || drill.level === "questions") {
+              setDrill({ level: "space", focus: drill.focus, space: drill.space })
+            }
+          }}
+        />
+      ) : null}
     </div>
   )
 }

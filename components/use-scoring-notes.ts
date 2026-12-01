@@ -6,12 +6,19 @@ import {
   addScoringCommentLive,
   emptyScoringNotes,
   fetchScoringNotes,
-  notesForStream,
+  notesForStreams,
   type QaNoteStream,
   type QaScoringNotes,
 } from "@/lib/qa-scoring-notes"
 
-export function useScoringNotes(schoolId: string, stream: QaNoteStream) {
+export function useScoringNotes(
+  schoolId: string,
+  stream: QaNoteStream,
+  options?: { includeAisdComments?: boolean },
+) {
+  const includeAisdComments = !!options?.includeAisdComments
+  const displayStreams: QaNoteStream[] =
+    includeAisdComments && stream === "internal" ? ["internal", "aisd"] : [stream]
   const [notes, setNotes] = useState<QaScoringNotes>(emptyScoringNotes(schoolId))
   const [author, setAuthorState] = useState(loadSavedEditorName())
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -32,13 +39,15 @@ export function useScoringNotes(schoolId: string, stream: QaNoteStream) {
     setError(null)
     setSavingTopic(null)
     savingRef.current = false
+    const streams: QaNoteStream[] =
+      includeAisdComments && stream === "internal" ? ["internal", "aisd"] : [stream]
 
     async function load(background = false) {
       if (!schoolId) return
       try {
         const loaded = await fetchScoringNotes(schoolId)
         if (cancelled || savingRef.current) return
-        setNotes(notesForStream(loaded, stream))
+        setNotes(notesForStreams(loaded, streams))
         if (!background) setError(null)
       } catch (caught) {
         if (!cancelled && !background) {
@@ -60,7 +69,7 @@ export function useScoringNotes(schoolId: string, stream: QaNoteStream) {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [schoolId, stream])
+  }, [schoolId, stream, includeAisdComments])
 
   async function addComment(topic: string) {
     const name = author.trim()
@@ -79,7 +88,7 @@ export function useScoringNotes(schoolId: string, stream: QaNoteStream) {
     setError(null)
     try {
       const saved = await addScoringCommentLive({ schoolId, topic, author: name, text, stream })
-      setNotes(notesForStream(saved, stream))
+      setNotes(notesForStreams(saved, displayStreams))
       setDrafts((current) => ({ ...current, [topic]: "" }))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save scoring notes")

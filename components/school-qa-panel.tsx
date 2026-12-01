@@ -14,6 +14,7 @@ import { QaAnswerMatrix } from "@/components/qa-answer-matrix"
 import { AisdScoringNotes } from "@/components/aisd-scoring-notes"
 import { QaDiscardDialog } from "@/components/qa-discard-dialog"
 import { RoomQuestionReview } from "@/components/room-question-review"
+import { displayQaRoomName } from "@/lib/qa-room-label"
 import { displayUnitsForRoom } from "@/lib/qa-room-questions"
 import { ScoreBadge } from "@/components/score-badge"
 import { ScoreTree } from "@/components/score-tree"
@@ -57,6 +58,7 @@ export function SchoolQaPanel({
   onSelectRoom,
   allowDiscard = false,
   onDiscardRoom,
+  includeAisdComments = false,
   allowScoringNotes = false,
   resolver,
   baseline,
@@ -72,11 +74,13 @@ export function SchoolQaPanel({
     spaceType: string
     neighborhood?: string
   }) => void
+  includeAisdComments?: boolean
   allowScoringNotes?: boolean
   resolver?: WeightResolver
   baseline?: WeightResolver
 }) {
   const [discardOpen, setDiscardOpen] = useState(false)
+  const [discardRoomId, setDiscardRoomId] = useState<string | null>(null)
   const [qaEdits, setQaEdits] = useState<QaEditRecord[]>([])
   const [editsError, setEditsError] = useState<string | null>(null)
   const roomsWithEdits = useMemo(
@@ -127,6 +131,9 @@ export function SchoolQaPanel({
   const selectedSnapshotRoom = selectedRoomId
     ? snapshot.rooms.find((room) => room.roomId === selectedRoomId)
     : null
+  const discardSnapshotRoom = discardRoomId
+    ? snapshot.rooms.find((room) => room.roomId === discardRoomId)
+    : null
   const { photos, loading: photosLoading, error: photosError } = useRoomPhotos({
     campusId: card.campusId,
     schoolId: card.schoolId,
@@ -171,7 +178,7 @@ export function SchoolQaPanel({
   const matrixRows = useMemo(() => answerConsistency(matrixRooms), [matrixRooms])
   const showAnswerMatrix = !selectedRoomId && matrixRooms.length > 1
   const roomEdits = selectedRoomId ? editsForRoom(qaEdits, card.schoolId, selectedRoomId) : []
-  const scoring = useScoringNotes(card.schoolId, "internal")
+  const scoring = useScoringNotes(card.schoolId, "internal", { includeAisdComments })
   const notedQuestionIds = useMemo(() => {
     if (!allowScoringNotes || !selectedRoomId) return new Set<string>()
     return new Set(
@@ -200,7 +207,6 @@ export function SchoolQaPanel({
 
   useEffect(() => {
     setActivePhotoUrl(null)
-    setDiscardOpen(false)
   }, [selectedRoomId])
 
   function chooseFocus(next: string) {
@@ -311,24 +317,44 @@ export function SchoolQaPanel({
                   {rooms.map((room) => {
                     const active = room.roomId === selectedRoomId
                     return (
-                      <li key={room.id}>
+                      <li key={room.id} className="flex items-stretch gap-1">
                         <button
                           type="button"
                           onClick={() => onSelectRoom(room.roomId ?? null)}
-                          className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                          className={`flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
                             active
                               ? "bg-blue-50 ring-2 ring-blue-200"
                               : "bg-slate-50 hover:bg-slate-100"
                           }`}
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-slate-900">{room.label}</span>
+                            <span className="block truncate text-sm font-semibold text-slate-900">
+                            {displayQaRoomName({
+                              roomId: room.roomId ?? "",
+                              roomName: room.label,
+                              spaceType: selectedSpace?.label,
+                            })}
+                          </span>
                             {room.countLabel ? (
                               <span className="block truncate text-[11px] text-slate-500">{room.countLabel}</span>
                             ) : null}
                           </span>
                           <ScoreBadge score={room.score} />
                         </button>
+                        {allowDiscard && onDiscardRoom && room.roomId ? (
+                          <button
+                            type="button"
+                            title="Discard room"
+                            onClick={() => {
+                              onSelectRoom(room.roomId ?? null)
+                              setDiscardRoomId(room.roomId ?? null)
+                              setDiscardOpen(true)
+                            }}
+                            className="inline-flex shrink-0 items-center justify-center rounded-xl px-2 text-rose-700 hover:bg-rose-50"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        ) : null}
                       </li>
                     )
                   })}
@@ -342,7 +368,9 @@ export function SchoolQaPanel({
               <>
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-900">{selectedSnapshotRoom.roomName}</h3>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      {displayQaRoomName(selectedSnapshotRoom)}
+                    </h3>
                     <p className="text-xs text-slate-500">
                       {selectedSnapshotRoom.spaceType}
                       {selectedSnapshotRoom.neighborhood
@@ -359,7 +387,10 @@ export function SchoolQaPanel({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setDiscardOpen(true)}
+                      onClick={() => {
+                        setDiscardRoomId(selectedSnapshotRoom.roomId)
+                        setDiscardOpen(true)
+                      }}
                       className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-rose-800"
                     >
                       <Trash2 size={15} />
@@ -475,17 +506,6 @@ export function SchoolQaPanel({
                   </div>
                 ) : null}
                 <PhotoLightbox url={activePhotoUrl} onClose={() => setActivePhotoUrl(null)} />
-                {discardOpen && selectedSnapshotRoom ? (
-                  <QaDiscardDialog
-                    roomName={selectedSnapshotRoom.roomName}
-                    schoolName={card.schoolName}
-                    onCancel={() => setDiscardOpen(false)}
-                    onConfirm={() => {
-                      setDiscardOpen(false)
-                      onDiscardRoom?.(selectedSnapshotRoom)
-                    }}
-                  />
-                ) : null}
               </>
             ) : showAnswerMatrix ? (
               <QaAnswerMatrix
@@ -527,10 +547,26 @@ export function SchoolQaPanel({
               schoolId={card.schoolId}
               overallScore={liveCard.existingOnly}
               focusAreas={focusAreas}
+              includeAisdComments={includeAisdComments}
             />
           ) : null}
         </div>
       </div>
+      {discardOpen && discardSnapshotRoom ? (
+        <QaDiscardDialog
+          roomName={displayQaRoomName(discardSnapshotRoom)}
+          schoolName={card.schoolName}
+          onCancel={() => {
+            setDiscardOpen(false)
+            setDiscardRoomId(null)
+          }}
+          onConfirm={() => {
+            setDiscardOpen(false)
+            setDiscardRoomId(null)
+            onDiscardRoom?.(discardSnapshotRoom)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

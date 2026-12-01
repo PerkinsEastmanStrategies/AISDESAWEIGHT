@@ -33,11 +33,17 @@ export interface AisdSchoolOption {
   hasFloorPlan: boolean
 }
 
+function titleCaseWord(word: string): string {
+  if (!word) return word
+  if (/^mc[a-z]/.test(word)) return `Mc${word[2].toUpperCase()}${word.slice(3)}`
+  return word[0].toUpperCase() + word.slice(1)
+}
+
 function titleCase(name: string): string {
   return name
     .toLowerCase()
     .split(/[\s-/]+/)
-    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
+    .map(titleCaseWord)
     .join(" ")
 }
 

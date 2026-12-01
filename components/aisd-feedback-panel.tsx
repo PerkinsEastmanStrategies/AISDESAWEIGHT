@@ -14,6 +14,7 @@ import {
   type QaScoringComment,
   type QaScoringNotes,
 } from "@/lib/qa-scoring-notes"
+import { displayQaRoomName } from "@/lib/qa-room-label"
 import type { SchoolSnapshot } from "@/lib/types"
 
 function CommentBlock({ comments }: { comments: QaScoringComment[] }) {
@@ -133,7 +134,7 @@ export function AisdFeedbackPanel({
               return (
                 <li key={topic} className="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
                   <p className="text-sm font-semibold text-slate-900">
-                    {room?.roomName ?? parsed?.roomId ?? "Room"}
+                    {room ? displayQaRoomName(room) : parsed?.roomId ?? "Room"}
                     {room?.spaceType ? ` · ${room.spaceType}` : ""}
                   </p>
                   <p className="mt-0.5 text-sm text-slate-700">

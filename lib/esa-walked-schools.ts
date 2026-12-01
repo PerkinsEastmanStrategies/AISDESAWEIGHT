@@ -2,14 +2,18 @@ import {
   getRoomSurveyRubric,
   isAbsentSpaceTypeRoomId,
   isInventoryOption,
+  isNeighborhoodSurveyRoomId,
   isNotAbleToAssessOption,
   isUnscoredAtSchoolClass,
   lookupTableEntry,
   lookupTableEntryBySpaceType,
   mergeTraditionalStudioSizeScore,
+  neighborhoodFromSurveyRoomId,
+  neighborhoodSurveyRoomDisplayName,
   scoreRoom,
   scoringFocusAreaForRoom,
   scoringFocusAreaLabel,
+  spaceTypeFromNeighborhoodSurveyRoomId,
   type EsaQuestionOption,
   type RoomQuestionResponse,
   type RoomSurveySession,
@@ -66,7 +70,7 @@ interface ResponseRow {
   photos?: string[] | null
 }
 
-export const SNAPSHOT_UNITS_FORMAT = 10
+export const SNAPSHOT_UNITS_FORMAT = 12
 
 function asResponseValue(value: unknown): string | string[] {
   if (Array.isArray(value)) return value.map((item) => String(item))
@@ -193,11 +197,23 @@ function viableOptionGroups(questionId: string, options: EsaQuestionOption[]) {
   return groups
 }
 
+function snapshotRoomName(room: RoomRow): string {
+  if (isNeighborhoodSurveyRoomId(room.room_id)) {
+    const neighborhood =
+      neighborhoodFromSurveyRoomId(room.room_id) ?? room.neighborhood ?? ""
+    const space = spaceTypeFromNeighborhoodSurveyRoomId(room.room_id) ?? room.room_type
+    const base = neighborhoodSurveyRoomDisplayName(neighborhood)
+    if (space && space !== "Neighborhood") return `${base} — ${space}`
+    return base
+  }
+  return room.school_room_number?.trim() || room.room_number || room.room_id
+}
+
 function isTestOrSandboxSchool(input: { schoolId: string; campusId: string; name: string }): boolean {
   const haystack = `${input.schoolId} ${input.campusId} ${input.name}`.toLowerCase()
   if (haystack.includes("test")) return true
   if (haystack.includes("merge")) return true
-  if (input.schoolId === "barton-hills" || input.schoolId === "casis" || input.schoolId === "ortega") return true
+  if (input.schoolId === "casis" || input.schoolId === "ortega") return true
   return false
 }
 
@@ -233,7 +249,7 @@ function scoreRoomSnapshot(room: RoomRow, responses: ResponseRow[], schoolClass:
   if (markedAbsent) {
     return {
       roomId: room.room_id,
-      roomName: room.school_room_number?.trim() || room.room_number || room.room_id,
+      roomName: snapshotRoomName(room),
       surveyType,
       spaceType,
       focusAreaId: focusAreaId ?? "unassigned",
@@ -258,7 +274,7 @@ function scoreRoomSnapshot(room: RoomRow, responses: ResponseRow[], schoolClass:
     if (!focusAreaId || !responses.some(hasResponseContent)) return null
     return {
       roomId: room.room_id,
-      roomName: room.school_room_number?.trim() || room.room_number || room.room_id,
+      roomName: snapshotRoomName(room),
       surveyType,
       spaceType,
       focusAreaId,
@@ -357,7 +373,7 @@ function scoreRoomSnapshot(room: RoomRow, responses: ResponseRow[], schoolClass:
 
   return {
     roomId: room.room_id,
-    roomName: room.school_room_number?.trim() || room.room_number || room.room_id,
+    roomName: snapshotRoomName(room),
     surveyType,
     spaceType,
     focusAreaId,

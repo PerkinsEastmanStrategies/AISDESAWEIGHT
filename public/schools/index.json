@@ -10,6 +10,16 @@
     "exportedAt": "2026-10-07T04:59:59.999Z"
   },
   {
+    "schoolId": "barton-hills",
+    "schoolName": "Barton Hills ES",
+    "campusId": "103",
+    "schoolClass": "ELEM",
+    "schoolLevel": "ES",
+    "roomCount": 0,
+    "scoredUnitCount": 0,
+    "exportedAt": "2026-09-17T00:00:00.000Z"
+  },
+  {
     "schoolId": "jordan",
     "schoolName": "Barbara Jordan ES",
     "campusId": "178",
@@ -461,7 +471,7 @@
   },
   {
     "schoolId": "mccallum",
-    "schoolName": "Mccallum HS",
+    "schoolName": "McCallum HS",
     "campusId": "005",
     "schoolClass": "HIGH",
     "schoolLevel": "HS",

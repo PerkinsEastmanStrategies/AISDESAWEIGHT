@@ -267,7 +267,7 @@ function summarizeFocusAreas(
     const focusScore = weightedAverage(spaceScores)
     const focusWeight = weights.focus(focusArea)
     if (focusScore != null && focusWeight > 0) scores.push({ score: focusScore, weight: focusWeight })
-    if (!buildNodes || !spaceNodes.length || focusScore == null) continue
+    if (!buildNodes || !spaceNodes.length) continue
 
     nodes.push({
       id: focusArea,

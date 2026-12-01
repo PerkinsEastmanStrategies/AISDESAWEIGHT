@@ -449,7 +449,7 @@ function isTestOrSandboxSchool(input: {
   const haystack = `${input.schoolId} ${input.campusId} ${input.name}`.toLowerCase()
   if (haystack.includes("test")) return true
   if (haystack.includes("merge")) return true
-  if (input.schoolId === "barton-hills" || input.schoolId === "casis" || input.schoolId === "ortega") return true
+  if (input.schoolId === "casis" || input.schoolId === "ortega") return true
   return false
 }
 

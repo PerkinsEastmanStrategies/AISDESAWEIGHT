@@ -13,6 +13,7 @@ export interface DiscardedRoom {
 
 const DISCARD_KEY = "qa-discarded-rooms"
 const NEIGHBORHOOD_SURVEY_PREFIX = "__neighborhood-survey__:"
+const ABSENT_SPACE_PREFIX = "__absent-space-type__:"
 
 function canUseStorage(): boolean {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined"
@@ -103,15 +104,29 @@ function neighborhoodKey(value: string | null | undefined): string {
     .toLowerCase()
 }
 
-function discardedNeighborhood(item: DiscardedRoom): string {
-  if (item.roomId.startsWith(NEIGHBORHOOD_SURVEY_PREFIX)) {
-    return neighborhoodKey(item.roomId.slice(NEIGHBORHOOD_SURVEY_PREFIX.length))
+function isLetteredNeighborhood(label: string): boolean {
+  return /^[a-z]$/i.test(label)
+}
+
+function neighborhoodKeyFromRoomId(roomId: string): string | null {
+  if (roomId.startsWith(NEIGHBORHOOD_SURVEY_PREFIX)) {
+    const rest = roomId.slice(NEIGHBORHOOD_SURVEY_PREFIX.length)
+    const sep = rest.indexOf("::")
+    const label = neighborhoodKey(sep >= 0 ? rest.slice(0, sep) : rest)
+    return label || null
   }
-  const named = /^(?:neighborhood\s+)?(\d+)$/i.exec((item.roomName ?? "").trim())
-  if (named && namesMatch(item.spaceType ?? "Neighborhood", "Neighborhood")) {
-    return neighborhoodKey(named[1])
+  if (roomId.startsWith(ABSENT_SPACE_PREFIX)) {
+    const rest = roomId.slice(ABSENT_SPACE_PREFIX.length)
+    const sep = rest.lastIndexOf("::")
+    if (sep < 0) return null
+    const label = neighborhoodKey(rest.slice(sep + 2))
+    return label || null
   }
-  return neighborhoodKey(item.neighborhood)
+  return null
+}
+
+function isNeighborhoodScopedRoomId(roomId: string): boolean {
+  return roomId.startsWith(NEIGHBORHOOD_SURVEY_PREFIX) || roomId.startsWith(ABSENT_SPACE_PREFIX)
 }
 
 function roomMatchesDiscard(room: ScoredRoom, item: DiscardedRoom): boolean {
@@ -120,14 +135,40 @@ function roomMatchesDiscard(room: ScoredRoom, item: DiscardedRoom): boolean {
   if (discardedName && namesMatch(room.roomName, discardedName)) {
     if (!item.spaceType || namesMatch(room.spaceType, item.spaceType)) return true
   }
-  const neighborhood = discardedNeighborhood(item)
-  if (neighborhood && neighborhoodKey(room.neighborhood) === neighborhood) {
-    if (room.roomId.startsWith(NEIGHBORHOOD_SURVEY_PREFIX)) return true
-    if (namesMatch(room.spaceType, "Neighborhood") || namesMatch(room.roomName, `Neighborhood ${neighborhood}`)) {
-      return true
-    }
+  const discardedNeighborhood = neighborhoodKeyFromRoomId(item.roomId)
+  const roomNeighborhood = neighborhoodKeyFromRoomId(room.roomId)
+  if (
+    discardedNeighborhood &&
+    isLetteredNeighborhood(discardedNeighborhood) &&
+    roomNeighborhood === discardedNeighborhood
+  ) {
+    return true
   }
   return false
+}
+
+export function relatedDiscardRooms(
+  snapshot: SchoolSnapshot,
+  room: { roomId: string; roomName: string; spaceType: string; neighborhood?: string },
+  discardedBy?: string,
+): DiscardedRoom[] {
+  const neighborhood = neighborhoodKeyFromRoomId(room.roomId)
+  if (!neighborhood || !isLetteredNeighborhood(neighborhood) || !isNeighborhoodScopedRoomId(room.roomId)) {
+    return []
+  }
+  const discardedAt = new Date().toISOString()
+  return snapshot.rooms
+    .filter((item) => neighborhoodKeyFromRoomId(item.roomId) === neighborhood)
+    .filter((item) => item.roomId !== room.roomId)
+    .map((item) => ({
+      schoolId: snapshot.schoolId,
+      roomId: item.roomId,
+      roomName: item.roomName,
+      spaceType: item.spaceType,
+      neighborhood: item.neighborhood,
+      discardedBy,
+      discardedAt,
+    }))
 }
 
 export function omitDiscardedRooms(
