@@ -8,6 +8,7 @@ import {
 import type { DiscardedRoom } from "@/lib/qa-discard"
 import type { QaEditRecord } from "@/lib/qa-edits"
 import { visibleQaHandoffs, type QaHandoff } from "@/lib/qa-handoff"
+import type { PrincipalNote } from "@/lib/qa-principal-notes"
 import { collapseSelectAllQuestionScores } from "@/lib/esa-question-dependencies"
 import type { SchoolSnapshot, ScoredRoom, ScoredUnit } from "@/lib/types"
 
@@ -80,6 +81,30 @@ export async function saveQaDiscardLive(discard: DiscardedRoom): Promise<Discard
   })
   const data = await readJson<{ discard: DiscardedRoom }>(response)
   return data.discard
+}
+
+export async function fetchPrincipalNotes(schoolId: string): Promise<PrincipalNote[]> {
+  const response = await fetch(`/api/qa/principal-notes?schoolId=${encodeURIComponent(schoolId)}`, {
+    cache: "no-store",
+  })
+  const data = await readJson<{ notes: PrincipalNote[] }>(response)
+  return data.notes ?? []
+}
+
+export async function savePrincipalNote(note: {
+  schoolId: string
+  sectionKey: string
+  body: string
+  flagged: boolean
+  author: string
+}): Promise<PrincipalNote> {
+  const response = await fetch("/api/qa/principal-notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(note),
+  })
+  const data = await readJson<{ note: PrincipalNote }>(response)
+  return data.note
 }
 
 export function applyEditsToSnapshot(snapshot: SchoolSnapshot, edits: QaEditRecord[]): SchoolSnapshot {

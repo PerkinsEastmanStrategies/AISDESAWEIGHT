@@ -26,6 +26,17 @@ body {
   font-family: var(--font-sans);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html:has(.skip-link) *,
+  html:has(.skip-link) *::before,
+  html:has(.skip-link) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 input[type="range"] {
   accent-color: #2563eb;
 }
@@ -85,5 +96,42 @@ input[type="range"] {
   .report-page:last-child {
     break-after: auto;
     page-break-after: auto;
+  }
+
+  .report-digital details {
+    display: contents;
+  }
+
+  .report-digital-summary {
+    display: none !important;
+  }
+
+  .report-digital-body {
+    display: contents;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .report-digital .report-page {
+    font-size: 16px;
+  }
+}
+
+.report-digital-summary::-webkit-details-marker {
+  display: none;
+}
+
+.report-digital-summary {
+  list-style: none;
+}
+
+@media screen {
+  .report-digital .report-page {
+    height: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
   }
 }

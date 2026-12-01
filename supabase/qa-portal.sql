@@ -85,4 +85,22 @@ create index if not exists esa_qa_discarded_rooms_school_idx on esa_qa_discarded
 
 alter table esa_qa_discarded_rooms enable row level security;
 
+-- Notes taken during principal conversations on the /principal report.
+-- One row per campus section: section_key 'overview' or a scoring focus-area label.
+create table if not exists esa_qa_principal_notes (
+  school_id     text not null,
+  section_key   text not null,
+  body          text not null default '',
+  flagged       boolean not null default false,
+  author        text not null default '',
+  updated_at    timestamptz not null default now(),
+  created_at    timestamptz not null default now(),
+  primary key (school_id, section_key)
+);
+
+create index if not exists esa_qa_principal_notes_school_idx
+  on esa_qa_principal_notes (school_id);
+
+alter table esa_qa_principal_notes enable row level security;
+
 -- Service role (used by this app's API) bypasses RLS. No anon policies on purpose.

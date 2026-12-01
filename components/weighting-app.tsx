@@ -1,9 +1,11 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
 import { AtSign, BadgeCheck, Building2, ClipboardCheck, FileText, GitCompare, LayoutGrid, MessageSquare, RefreshCw, RotateCcw } from "lucide-react"
 import { AisdLogo } from "@/components/aisd-logo"
 import { CampusReport } from "@/components/campus-report"
+import { useQaEdits, useSchoolSnapshots } from "@/components/use-school-snapshots"
 import { SchoolCompareRadial } from "@/components/school-compare-radial"
 import { AisdDecisionPanel } from "@/components/aisd-decision-panel"
 import { AisdFeedbackPanel } from "@/components/aisd-feedback-panel"
@@ -24,7 +26,7 @@ import {
   saveDiscardedRooms,
   type DiscardedRoom,
 } from "@/lib/qa-discard"
-import { loadSavedEditorName, type QaEditRecord } from "@/lib/qa-edits"
+import { loadSavedEditorName } from "@/lib/qa-edits"
 import {
   aisdQueueEntries,
   baseSchoolIdFromHandoff,
@@ -37,15 +39,14 @@ import {
   withHandoffSchoolName,
   type QaHandoff,
 } from "@/lib/qa-handoff"
+import { prepareReportSnapshot } from "@/lib/campus-report-data"
 import {
-  applyEditsToSnapshot,
   fetchQaDiscards,
-  fetchQaEditsForSchools,
   fetchQaHandoffs,
   saveQaDiscardLive,
   saveQaHandoffLive,
 } from "@/lib/qa-live"
-import { fetchSchoolCatalog, fetchSchoolSnapshot, isQaTestSchool, refreshWalkedSchools } from "@/lib/school-catalog"
+import { fetchSchoolCatalog, isQaTestSchool, refreshWalkedSchools } from "@/lib/school-catalog"
 import { scoreSchool } from "@/lib/scoring"
 import {
   alignSnapshotToWeights,
@@ -98,86 +99,6 @@ function emptyOverrideMap(): Record<CategorySchemeId, Record<SchoolLevel, Weight
     original: { ES: emptyOverrides(), MS: emptyOverrides(), HS: emptyOverrides() },
     revised: { ES: emptyOverrides(), MS: emptyOverrides(), HS: emptyOverrides() },
   }
-}
-
-function useSchoolSnapshots(requestKey: string, epoch: number) {
-  "use no memo"
-  const [snapshots, setSnapshots] = useState<Record<string, SchoolSnapshot>>({})
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const snapshotsRef = useRef(snapshots)
-  snapshotsRef.current = snapshots
-
-  useEffect(() => {
-    if (epoch === 0) return
-    setSnapshots({})
-    snapshotsRef.current = {}
-  }, [epoch])
-
-  useEffect(() => {
-    const ids = requestKey ? requestKey.split("|").filter(Boolean) : []
-    let cancelled = false
-    async function load() {
-      const missing = ids.filter((id) => !snapshotsRef.current[id])
-      if (!missing.length) return
-      setLoadError(null)
-      try {
-        const loaded = await Promise.all(
-          missing.map(async (id) => [id, await fetchSchoolSnapshot(id)] as const),
-        )
-        if (cancelled) return
-        setSnapshots((current) => {
-          const next = { ...current }
-          for (const [id, snapshot] of loaded) next[id] = snapshot
-          snapshotsRef.current = next
-          return next
-        })
-      } catch (error) {
-        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Could not load school data")
-      }
-    }
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [requestKey, epoch])
-
-  return { snapshots, loadError, setLoadError }
-}
-
-function useQaEdits(requestKey: string, epoch: number) {
-  const [edits, setEdits] = useState<QaEditRecord[]>([])
-  const [ready, setReady] = useState(!requestKey)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const ids = requestKey ? requestKey.split("|").filter(Boolean) : []
-    if (!ids.length) {
-      setEdits([])
-      setReady(true)
-      setError(null)
-      return
-    }
-    let cancelled = false
-    setReady(false)
-    setError(null)
-    fetchQaEditsForSchools(ids)
-      .then((rows) => {
-        if (cancelled) return
-        setEdits(rows)
-        setReady(true)
-      })
-      .catch((caught) => {
-        if (cancelled) return
-        setEdits([])
-        setReady(false)
-        setError(caught instanceof Error ? caught.message : "Could not load QA edits")
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [requestKey, epoch])
-
-  return { qaEdits: edits, qaEditsReady: ready, qaEditsError: error }
 }
 
 function workstreamCopy(view: Workstream, qaPane: QaPane): string {
@@ -341,7 +262,9 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
         : view === "explorer"
           ? levelOptions.map((school) => school.schoolId).join("|")
           : ""
-  const { snapshots, loadError, setLoadError } = useSchoolSnapshots(snapshotKey, snapshotEpoch)
+  const snapshotPriorityId =
+    view === "report" ? reportSchoolId : showingQaCampus ? activeQaSchoolId : view === "feedback" ? feedbackSchoolId : ""
+  const { snapshots, loadError, setLoadError } = useSchoolSnapshots(snapshotKey, snapshotEpoch, snapshotPriorityId)
   const reportEditKey = view === "report" ? snapshotKey : ""
   const { qaEdits, qaEditsReady, qaEditsError } = useQaEdits(reportEditKey, snapshotEpoch)
 
@@ -371,10 +294,6 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
   function prepareSnapshot(snapshot: SchoolSnapshot) {
     const kept = omitDiscardedRooms(snapshot, discardedRooms)
     return levelWeights ? alignSnapshotToWeights(kept, levelWeights) : kept
-  }
-
-  function prepareReportSnapshot(snapshot: SchoolSnapshot) {
-    return prepareSnapshot(applyEditsToSnapshot(snapshot, qaEdits))
   }
 
   useEffect(() => {
@@ -429,7 +348,9 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
         if (!snapshot) return null
         const named = { ...snapshot, schoolId: option.schoolId, schoolName: option.schoolName }
         return scoreSchool(
-          view === "report" ? prepareReportSnapshot(named) : prepareSnapshot(named),
+          view === "report"
+            ? prepareReportSnapshot(named, discardedRooms, qaEdits, levelWeights)
+            : prepareSnapshot(named),
           resolver,
         )
       })
@@ -453,7 +374,7 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
     if (view !== "report" || !resolver || !levelWeights || !qaEditsReady) return null
     const snapshot = snapshots[reportSchoolId]
     if (!snapshot) return null
-    return scoreSchool(prepareReportSnapshot(snapshot), resolver)
+    return scoreSchool(prepareReportSnapshot(snapshot, discardedRooms, qaEdits, levelWeights), resolver)
   }, [view, resolver, levelWeights, snapshots, reportSchoolId, discardedRooms, qaEdits, qaEditsReady])
   const reportSchool = levelOptions.find((school) => school.schoolId === reportSchoolId) ?? null
   const fleetPending = showingFleet && fleetSource.some((school) => !snapshots[school.schoolId])
@@ -677,6 +598,18 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
                 {refreshing ? "Refreshing…" : "Refresh walked schools"}
               </button>
             ) : null}
+            <Link
+              href="/principal"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 print:hidden"
+            >
+              Principal meetings
+            </Link>
+            <Link
+              href="/public-report"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 print:hidden"
+            >
+              Public report
+            </Link>
             <button
               type="button"
               onClick={() => setOverrides(emptyOverrides())}

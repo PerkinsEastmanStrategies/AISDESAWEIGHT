@@ -1,9 +1,11 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Printer } from "lucide-react"
+import { ChevronDown, Printer } from "lucide-react"
 import { AisdLogo } from "@/components/aisd-logo"
-import { SCORE_BANDS } from "@/lib/format"
+import { ReportTip } from "@/components/report-tip"
+import { SCORE_BANDS, scoreBandLabel } from "@/lib/format"
+import { PUBLIC_REPORT_TIPS } from "@/lib/public-report-copy"
 import {
   REPORT_PALETTES,
   hexToRgba,
@@ -33,6 +35,7 @@ import {
   spaceCategoryTree,
   spaceTypeCategoryScore,
 } from "@/lib/report"
+import { OVERVIEW_SECTION_KEY } from "@/lib/qa-principal-notes"
 import type { SchoolIndexEntry, SchoolLevel, SchoolScorecard, ScoreNode } from "@/lib/types"
 
 const OBS_STORAGE_PREFIX = "esa-report-observations:v2:"
@@ -103,12 +106,15 @@ function ScoreCell({
   }
   const palette = useReportPalette()
   const colors = scoreBandColors(score, palette)
+  const band = scoreBandLabel(score)
+  const spoken = band ? `${scoreNumber(score)}, ${band}` : scoreNumber(score)
   return (
     <td
       className={`border-2 border-white px-2 py-2 text-center tabular-nums ${strong ? "font-semibold" : ""}`}
       style={{ backgroundColor: colors.bg, color: colors.fg }}
     >
-      {scoreNumber(score)}
+      <span className="sr-only">{spoken}</span>
+      <span aria-hidden>{scoreNumber(score)}</span>
     </td>
   )
 }
@@ -144,37 +150,41 @@ function ScoreText({
   )
 }
 
-function ScoreLegend() {
+function ScoreLegend({ tip }: { tip?: string } = {}) {
   const palette = useReportPalette()
   return (
-    <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
-      {SCORE_BANDS.map((band) => {
-        const colors = scoreBandColors(band.sampleScore, palette)
-        return (
-          <span
-            key={band.id}
-            className="whitespace-nowrap rounded px-1.5 py-0.5 font-medium"
-            style={{ backgroundColor: colors.bg, color: colors.fg }}
-          >
-            {band.label} {band.rangeLabel}
-          </span>
-        )
-      })}
-    </div>
+    <ReportTip text={tip} label="score color bands">
+      <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-500" aria-label="Score color bands. Color supports the printed number; it is not the only indicator.">
+        {SCORE_BANDS.map((band) => {
+          const colors = scoreBandColors(band.sampleScore, palette)
+          return (
+            <span
+              key={band.id}
+              className="whitespace-nowrap rounded px-1.5 py-0.5 font-medium"
+              style={{ backgroundColor: colors.bg, color: colors.fg }}
+            >
+              {band.label} {band.rangeLabel}
+            </span>
+          )
+        })}
+      </div>
+    </ReportTip>
   )
 }
 
-function AverageTickLegend({ label = "Grade-type average" }: { label?: string }) {
+function AverageTickLegend({ label = "Grade-type average", tip }: { label?: string; tip?: string }) {
   const palette = useReportPalette()
   return (
-    <div className="flex shrink-0 items-center gap-2 text-[11px] leading-none text-slate-500">
-      <span
-        className="inline-block h-3.5 w-[3px] rounded-full"
-        style={{ backgroundColor: palette.navy }}
-        aria-hidden
-      />
-      <span>{label}</span>
-    </div>
+    <ReportTip text={tip} label={label}>
+      <div className="flex shrink-0 items-center gap-2 text-[11px] leading-none text-slate-500">
+        <span
+          className="inline-block h-3.5 w-[3px] rounded-full"
+          style={{ backgroundColor: palette.navy }}
+          aria-hidden
+        />
+        <span>{label}</span>
+      </div>
+    </ReportTip>
   )
 }
 
@@ -192,14 +202,14 @@ function ReportBar({
     <div
       role="img"
       aria-label={reportBarAlt(label, score, average)}
-      className="grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-3"
+      className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-3"
     >
       <div aria-hidden>
-        <p className="mb-1 text-[13px] font-medium text-slate-800">{label}</p>
-        <div className="relative h-3 overflow-visible rounded-full bg-slate-200">
+        <p className="mb-1.5 text-[15px] font-medium leading-snug text-slate-800 print:mb-1 print:text-[13px]">{label}</p>
+        <div className="relative h-3.5 overflow-visible rounded-full bg-slate-200 print:h-3">
           {score != null ? (
             <div
-              className="h-3 rounded-full"
+              className="h-3.5 rounded-full print:h-3"
               style={{
                 width: `${Math.max(0, Math.min(100, score))}%`,
                 backgroundColor: scoreBandHex(score, palette),
@@ -215,7 +225,7 @@ function ReportBar({
           ) : null}
         </div>
       </div>
-      <p aria-hidden className="text-right text-sm font-semibold tabular-nums text-slate-900">
+      <p aria-hidden className="text-right text-base font-semibold tabular-nums text-slate-900 print:text-sm">
         {scoreNumber(score)}
       </p>
     </div>
@@ -231,13 +241,13 @@ function CategoryBreakdownCard({
 }) {
   const subs = categorySubcategories(category)
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-2.5">
+    <article className="rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-2.5">
       <ReportBar label={category.label} score={category.score} average={average} />
       {subs.length ? (
         <ul className="mt-2 divide-y divide-slate-100">
           {subs.map((sub) => (
             <li key={sub.id} className="flex items-center justify-between gap-3 py-1">
-              <span className="text-[12px] leading-snug text-slate-600">{reportDisplayLabel(sub.label)}</span>
+              <span className="text-[13px] leading-snug text-slate-600 print:text-[12px]">{reportDisplayLabel(sub.label)}</span>
               <ScoreChip
                 score={sub.score}
                 className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
@@ -271,10 +281,16 @@ function Observations({
   title = "Observations",
   storageKey,
   preset,
+  readOnly = false,
+  tip,
+  digital = false,
 }: {
   title?: string
   storageKey: string
   preset: string[]
+  readOnly?: boolean
+  tip?: string
+  digital?: boolean
 }) {
   const auto = padObservationSlots(preset)
   const [edits, setEdits] = useState<ObservationEdits>(
@@ -306,19 +322,37 @@ function Observations({
     })
   }
 
+  const bodyText = digital
+    ? "text-[16px] leading-relaxed print:text-lg print:leading-snug"
+    : "text-lg leading-snug"
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5">
+    <section
+      className={
+        digital
+          ? "rounded-none border-0 bg-transparent p-0 print:rounded-2xl print:border print:border-slate-200 print:bg-slate-50 print:px-4 print:py-2.5"
+          : "rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5"
+      }
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{title}</p>
-        <p className="text-[10px] text-slate-400 print:hidden">Auto-filled from scores. Click a line to edit; saved on this browser.</p>
+        <ReportTip text={tip} label={title}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{title}</p>
+        </ReportTip>
+        {readOnly ? null : (
+          <p className="text-[10px] text-slate-400 print:hidden">Auto-filled from scores. Click a line to edit; saved on this browser.</p>
+        )}
       </div>
-      <ol className="mt-2 space-y-1.5">
+      <ol className={`mt-2 ${digital ? "space-y-3 print:space-y-1.5" : "space-y-1.5"}`}>
         {lines.map((line, index) => (
-          <li key={index} className="flex gap-2 text-lg leading-snug text-slate-600">
+          <li key={index} className={`flex gap-2 text-slate-600 ${bodyText}`}>
             <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[13px] font-bold text-slate-700">
               {index + 1}
             </span>
-            {editingIndex === index ? (
+            {readOnly ? (
+              <p className={`w-full px-0.5 py-0.5 text-slate-700 print:min-h-[2.75rem] print:px-1.5 print:py-1 ${bodyText}`}>
+                {line.trim() ? renderObservationMarkup(line) : <span className="text-slate-400">No observation for this item.</span>}
+              </p>
+            ) : editingIndex === index ? (
               <>
                 <textarea
                   autoFocus
@@ -327,7 +361,7 @@ function Observations({
                   onBlur={() => setEditingIndex(null)}
                   rows={2}
                   placeholder="Observations will be written here"
-                  className="min-h-[2.75rem] w-full resize-none rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-lg leading-snug text-slate-700 outline-none print:hidden"
+                  className={`min-h-[2.75rem] w-full resize-none rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-slate-700 outline-none print:hidden ${bodyText}`}
                 />
                 <p className="hidden min-h-[2.75rem] w-full px-1.5 py-1 text-lg leading-snug text-slate-700 print:block">
                   {renderObservationMarkup(line)}
@@ -337,7 +371,7 @@ function Observations({
               <button
                 type="button"
                 onClick={() => setEditingIndex(index)}
-                className="min-h-[2.75rem] w-full rounded-lg px-1.5 py-1 text-left text-lg leading-snug text-slate-700 print:cursor-default"
+                className={`w-full rounded-lg px-1.5 py-1 text-left text-slate-700 print:min-h-[2.75rem] print:cursor-default ${bodyText}`}
               >
                 {line.trim() ? (
                   renderObservationMarkup(line)
@@ -353,15 +387,149 @@ function Observations({
   )
 }
 
-function ReportFooter({ page, total, schoolName }: { page: number; total: number; schoolName: string }) {
+function ReportFooter({
+  page,
+  total,
+  schoolName,
+  digital = false,
+}: {
+  page: number
+  total: number
+  schoolName: string
+  digital?: boolean
+}) {
   return (
-    <div className="mt-auto flex items-end justify-between border-t border-slate-200 pt-3 text-[10px] text-slate-500">
+    <div
+      className={`mt-auto items-end justify-between border-t border-slate-200 pt-3 text-[10px] text-slate-500 ${
+        digital ? "hidden print:flex" : "flex"
+      }`}
+    >
       <p>Perkins Eastman · AISD ESA</p>
       <p className="truncate px-3 text-center">{schoolName}</p>
       <p>
         Page {page} of {total}
       </p>
     </div>
+  )
+}
+
+function openDigitalSectionsForPrint() {
+  document.querySelectorAll(".report-digital details").forEach((node) => {
+    ;(node as HTMLDetailsElement).open = true
+  })
+}
+
+function DigitalSection({
+  digital,
+  title,
+  defaultOpen = true,
+  trailing,
+  children,
+}: {
+  digital: boolean
+  title: ReactNode
+  defaultOpen?: boolean
+  trailing?: ReactNode
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  if (!digital) return <>{children}</>
+  return (
+    <details
+      className="group rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/80 print:contents"
+      open={open}
+      onToggle={(event) => {
+        const next = event.currentTarget.open
+        if (next !== open) setOpen(next)
+      }}
+    >
+      <summary className="report-digital-summary flex cursor-pointer items-center gap-3 px-4 py-4 text-left marker:content-none [-webkit-tap-highlight-color:transparent] print:hidden">
+        <h2 className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-900">{title}</h2>
+        {trailing ? <span className="shrink-0">{trailing}</span> : null}
+        <ChevronDown
+          size={20}
+          aria-hidden
+          className="shrink-0 text-slate-400 transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="report-digital-body border-t border-slate-100 px-4 py-4 group-open:block sm:px-5 sm:py-5 print:border-0 print:p-0">
+        {children}
+      </div>
+    </details>
+  )
+}
+
+function SpaceTypeStack({
+  rows,
+  categories,
+}: {
+  rows: Array<{ label: string; space: ScoreNode | null; missing: boolean }>
+  categories: string[]
+}) {
+  return (
+    <ul className="space-y-3 print:hidden">
+      {rows.map((row) => (
+        <li key={row.space?.id ?? `missing:${row.label}`} className="rounded-2xl bg-slate-50 px-4 py-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <p className={`text-[15px] font-semibold leading-snug ${row.missing ? "italic text-slate-400" : "text-slate-900"}`}>
+              {row.label}
+            </p>
+            {row.missing ? (
+              <span className="shrink-0 pt-0.5 text-sm text-slate-400">Not scored</span>
+            ) : (
+              <ScoreChip
+                score={row.space?.score}
+                className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
+              />
+            )}
+          </div>
+          {row.missing ? null : (
+            <dl className="mt-3 space-y-2.5">
+              {categories.map((category) => (
+                <div key={category} className="flex items-center justify-between gap-3">
+                  <dt className="text-sm text-slate-600">{category}</dt>
+                  <dd>
+                    <ScoreChip
+                      score={row.space ? spaceTypeCategoryScore(row.space, category) : null}
+                      className="rounded-md px-1.5 py-0.5 text-[12px] font-semibold tabular-nums"
+                    />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function FocusCompareStack({
+  focuses,
+  averageFocuses,
+}: {
+  focuses: ScoreNode[]
+  averageFocuses: ScoreNode[]
+}) {
+  return (
+    <ul className="divide-y divide-slate-100 print:hidden">
+      {focuses.map((area) => {
+        const avg = averageFocuses.find((item) => item.label === area.label)?.score
+        return (
+          <li key={area.id} className="flex items-center gap-3 py-3.5 first:pt-0 last:pb-0">
+            <p className="min-w-0 flex-1 text-[15px] leading-snug text-slate-800">{area.label}</p>
+            <ScoreChip
+              score={area.score}
+              className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
+            />
+            <p className="w-12 shrink-0 text-right text-sm tabular-nums text-slate-500">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide">Avg</span>
+              {scoreNumber(avg)}
+            </p>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -384,13 +552,22 @@ function ReportFitProvider({ children }: { children: ReactNode }) {
   return <ReportFitContext.Provider value={{ zoom, report }}>{children}</ReportFitContext.Provider>
 }
 
-function ReportPage({ children }: { children: ReactNode }) {
+function ReportPage({
+  children,
+  unconstrained = false,
+  digital = false,
+}: {
+  children: ReactNode
+  unconstrained?: boolean
+  digital?: boolean
+}) {
   const frameRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const id = useId()
   const { zoom, report } = useContext(ReportFitContext)
 
   useLayoutEffect(() => {
+    if (unconstrained) return
     const frame = frameRef.current
     const inner = innerRef.current
     if (!frame || !inner) return
@@ -417,7 +594,21 @@ function ReportPage({ children }: { children: ReactNode }) {
       frameObserver.disconnect()
       window.removeEventListener("beforeprint", fit)
     }
-  }, [children, id, report, zoom])
+  }, [children, id, report, unconstrained, zoom])
+
+  if (unconstrained) {
+    return (
+      <section
+        className={`report-page box-border print:mx-auto print:h-[8.5in] print:w-[11in] print:max-w-none print:overflow-hidden print:bg-white print:p-8 print:shadow-none print:ring-0 ${
+          digital
+            ? "w-full max-w-full bg-transparent p-0 shadow-none ring-0"
+            : "mx-auto w-[11in] max-w-full bg-white p-8 shadow-sm ring-1 ring-slate-200"
+        }`}
+      >
+        <div className={`flex flex-col ${digital ? "gap-3 print:gap-0" : ""}`}>{children}</div>
+      </section>
+    )
+  }
 
   return (
     <section className="report-page mx-auto box-border h-[8.5in] w-[11in] max-w-full overflow-hidden bg-white p-8 shadow-sm ring-1 ring-slate-200 print:max-w-none print:shadow-none print:ring-0">
@@ -430,7 +621,15 @@ function ReportPage({ children }: { children: ReactNode }) {
   )
 }
 
-function SpaceScoreCard({ space, categories }: { space: ScoreNode; categories: string[] }) {
+function SpaceScoreCard({
+  space,
+  categories,
+  tip,
+}: {
+  space: ScoreNode
+  categories: string[]
+  tip?: string
+}) {
   const palette = useReportPalette()
   const tree = spaceCategoryTree(space)
   const categoryAlts = categories.flatMap((category) => {
@@ -451,12 +650,14 @@ function SpaceScoreCard({ space, categories }: { space: ScoreNode; categories: s
     ...categoryAlts,
   ])
   return (
-    <article role="img" aria-label={spaceAlt} className="rounded-xl border border-slate-200 bg-white p-3">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h5 className="min-w-0 truncate text-sm font-semibold text-slate-900">{space.label}</h5>
+    <article role="img" aria-label={spaceAlt} className="rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-3">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <ReportTip text={tip} label={`${space.label} category chart`}>
+          <h5 className="min-w-0 text-[15px] font-semibold leading-snug text-slate-900 print:truncate print:text-sm">{space.label}</h5>
+        </ReportTip>
         <ScoreChip
           score={space.score}
-          className="shrink-0 rounded-md px-1.5 py-0.5 text-sm font-bold tabular-nums"
+          className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
         />
       </div>
       <div className="space-y-3">
@@ -467,10 +668,10 @@ function SpaceScoreCard({ space, categories }: { space: ScoreNode; categories: s
           if (score == null && !subs.length) return null
           return (
             <div key={category}>
-              <div className="grid grid-cols-[minmax(0,1fr)_1.6rem] items-center gap-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-2">
                 <div>
-                  <p className="text-[11px] font-medium text-slate-700">{category}</p>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <p className="text-[13px] font-medium text-slate-700 print:text-[11px]">{category}</p>
+                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100 print:h-2">
                     {score != null ? (
                       <div
                         className="h-full rounded-full"
@@ -482,16 +683,16 @@ function SpaceScoreCard({ space, categories }: { space: ScoreNode; categories: s
                     ) : null}
                   </div>
                 </div>
-                <ScoreText score={score} className="text-right text-[11px] font-semibold tabular-nums" />
+                <ScoreText score={score} className="text-right text-[13px] font-semibold tabular-nums print:text-[11px]" />
               </div>
               {subs.length ? (
-                <div className="mt-1.5 flex flex-wrap gap-1">
+                <div className="mt-2 flex flex-col gap-1.5 print:mt-1.5 print:flex-row print:flex-wrap print:gap-1">
                   {subs.map((sub) => {
                     const colors = scoreBandColors(sub.score, palette)
                     return (
                       <span
                         key={sub.id}
-                        className="rounded-md px-1.5 py-0.5 text-[10px] leading-tight"
+                        className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-[12px] leading-snug print:inline print:rounded-md print:px-1.5 print:py-0.5 print:text-[10px] print:leading-tight"
                         style={{ backgroundColor: colors.bg, color: colors.fg }}
                       >
                         {reportDisplayLabel(sub.label)} {scoreNumber(sub.score)}
@@ -515,6 +716,9 @@ export function CampusReport({
   schoolLevel,
   axisOrder,
   spaceTypeRows = [],
+  meeting = false,
+  publicView = false,
+  renderSectionNotes,
 }: {
   card: SchoolScorecard
   fleet: SchoolScorecard[]
@@ -522,6 +726,9 @@ export function CampusReport({
   schoolLevel: SchoolLevel
   axisOrder: string[]
   spaceTypeRows?: Array<{ focusArea: string; spaceType: string }>
+  meeting?: boolean
+  publicView?: boolean
+  renderSectionNotes?: (sectionKey: string, sectionLabel: string) => ReactNode
 }) {
   const averageLabel = levelAverageLabel(schoolLevel)
   const average = averageScorecard(fleet, averageLabel, schoolLevel)
@@ -534,86 +741,150 @@ export function CampusReport({
   const palette = REPORT_PALETTES.good
   const expectedSpaces = useMemo(() => expectedSpacesFromRows(spaceTypeRows), [spaceTypeRows])
   const overviewObservations = campusObservationSlots(card, fleet, schoolLevel, expectedSpaces)
+  const unconstrained = meeting || publicView
+  const digital = publicView
+  const tips = publicView ? PUBLIC_REPORT_TIPS : null
+  const esaAlt = `Overall educational suitability score ${scoreNumber(card.existingOnly)}${
+    scoreBandLabel(card.existingOnly) ? `, ${scoreBandLabel(card.existingOnly)} band` : ""
+  }.`
+
+  useEffect(() => {
+    if (!digital) return
+    window.addEventListener("beforeprint", openDigitalSectionsForPrint)
+    return () => window.removeEventListener("beforeprint", openDigitalSectionsForPrint)
+  }, [digital])
 
   return (
     <ReportPaletteContext.Provider value={palette}>
     <ReportFitProvider>
-    <div className="report-print-root space-y-4 print:space-y-0">
-      <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+    <div className={`report-print-root space-y-3 print:space-y-0 ${digital ? "report-digital" : ""}`}>
+      <div className={`print:hidden ${digital ? "pb-1" : "flex flex-wrap items-center justify-end gap-2"}`}>
         <button
           type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+          onClick={() => {
+            openDigitalSectionsForPrint()
+            window.print()
+          }}
+          aria-label="Print or save this report as a PDF"
+          className={
+            digital
+              ? "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76] sm:w-auto"
+              : "inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76]"
+          }
         >
-          <Printer size={14} />
+          <Printer size={16} aria-hidden />
           Print / save PDF
         </button>
       </div>
 
-      <ReportPage>
-        <div className="overflow-hidden rounded-2xl">
-          <div className="flex items-center bg-white px-6 py-2.5">
+      <ReportPage unconstrained={unconstrained} digital={digital}>
+        <div className={`overflow-hidden ${digital ? "rounded-3xl" : "rounded-2xl"}`}>
+          <div className={`items-center bg-white px-6 py-2.5 ${digital ? "hidden print:flex" : "flex"}`}>
             <AisdLogo className="h-10 w-auto" />
           </div>
-          <div className="h-1" style={{ backgroundColor: palette.accent }} />
-          <div className="px-6 py-3.5 text-white" style={{ backgroundColor: palette.navy }}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em]" style={{ color: palette.blue }}>
+          <div className={`h-1 ${digital ? "hidden print:block" : ""}`} style={{ backgroundColor: palette.accent }} />
+          <div className="px-5 py-5 text-white sm:px-6 print:px-6 print:py-3.5" style={{ backgroundColor: palette.navy }}>
+            <p className={`font-semibold uppercase ${digital ? "text-[11px] tracking-[0.12em]" : "text-[11px] tracking-[0.18em]"}`} style={{ color: palette.blue }}>
               Educational Suitability Assessment Report
             </p>
-            <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h2 className="text-3xl font-semibold tracking-tight">{name}</h2>
-                <p className="mt-1 text-sm" style={{ color: hexToRgba("#ffffff", 0.78) }}>
+            <div className="mt-3 flex items-start justify-between gap-4 print:mt-2">
+              <div className="min-w-0">
+                {publicView ? (
+                  <h1 className="text-[1.65rem] font-semibold leading-tight tracking-tight sm:text-3xl print:text-3xl">{name}</h1>
+                ) : (
+                  <h2 className="text-3xl font-semibold tracking-tight">{name}</h2>
+                )}
+                <p className={`mt-1 text-sm ${digital ? "print:block" : ""}`} style={{ color: hexToRgba("#ffffff", 0.78) }}>
                   [Address]
                 </p>
-                <p className="mt-1 text-xs" style={{ color: hexToRgba("#ffffff", 0.62) }}>
-                  Scores include QA edits · Snapshot {scoresAsOf || prepared} · Prepared {prepared} · Perkins Eastman · AISD ESA
+                <p className="mt-1 text-xs leading-relaxed" style={{ color: hexToRgba("#ffffff", 0.62) }}>
+                  {publicView ? (
+                    <ReportTip text={tips?.snapshotDate} label="report dates">
+                      <span>
+                        Snapshot {scoresAsOf || prepared} · Prepared {prepared}
+                      </span>
+                    </ReportTip>
+                  ) : (
+                    `Scores include QA edits · Snapshot ${scoresAsOf || prepared} · Prepared ${prepared} · Perkins Eastman · AISD ESA`
+                  )}
                 </p>
               </div>
-              <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full bg-white shadow-inner">
+              <div
+                className="flex h-[4.5rem] w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-full bg-white shadow-inner sm:h-20 sm:w-20 print:h-20 print:w-20"
+                role="img"
+                aria-label={esaAlt}
+              >
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">ESA</p>
-                <ScoreText score={card.existingOnly} className="text-3xl font-bold leading-none tabular-nums" />
+                <ScoreText score={card.existingOnly} className="text-[1.75rem] font-bold leading-none tabular-nums sm:text-3xl print:text-3xl" />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-[minmax(13.5rem,15.5rem)_minmax(0,1fr)] gap-3">
-          <div className="rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Educational Suitability</p>
-            <ScoreText score={card.existingOnly} className="mt-2 block text-4xl font-bold tabular-nums" />
-            <p className="mt-2 text-[11px] leading-snug text-slate-500">
-              ESA measures how well campus spaces support teaching and learning. It scores the existing campus from the on-site walk.
-            </p>
-            <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
-              This score is paired with FCI and Space Sufficiency to create a comprehensive view of the building&apos;s needs.
-            </p>
+        <DigitalSection digital={digital} title="Campus snapshot">
+          <div
+            className={`grid gap-4 print:mt-3 print:grid-cols-[minmax(13.5rem,15.5rem)_minmax(0,1fr)] print:gap-3 ${
+              digital
+                ? "grid-cols-1"
+                : "mt-3 grid-cols-[minmax(13.5rem,15.5rem)_minmax(0,1fr)]"
+            }`}
+          >
+            <div className="rounded-2xl bg-slate-50 px-4 py-4 ring-1 ring-slate-200 print:py-3">
+              <ReportTip text={tips?.esaScore} label="educational suitability score">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Educational Suitability</p>
+              </ReportTip>
+              <ScoreText
+                score={card.existingOnly}
+                className="mt-2 block text-4xl font-bold tabular-nums print:text-4xl"
+              />
+              <p className="sr-only">{esaAlt}</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-600 print:text-[11px] print:leading-snug print:text-slate-500">
+                ESA measures how well campus spaces support teaching and learning. It scores the existing campus from the on-site walk.
+              </p>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600 print:text-[11px] print:leading-snug print:text-slate-500">
+                This score is paired with FCI and Space Sufficiency to create a comprehensive view of the building&apos;s needs.
+              </p>
+            </div>
+            <Observations
+              storageKey={`${card.schoolId}:overview`}
+              preset={overviewObservations}
+              readOnly={publicView}
+              tip={tips?.observations}
+              digital={digital}
+            />
           </div>
-          <Observations storageKey={`${card.schoolId}:overview`} preset={overviewObservations} />
-        </div>
+        </DigitalSection>
+        {publicView ? null : renderSectionNotes?.(OVERVIEW_SECTION_KEY, "Campus overview")}
 
-        <div className="mt-4">
-          <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-            <h4 className="text-sm font-semibold text-slate-900">ESA focus areas at a glance</h4>
-            <AverageTickLegend />
+        <DigitalSection digital={digital} title="Focus areas at a glance">
+          <div className={digital ? "print:mt-4" : "mt-4"}>
+            <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
+              <ReportTip text={tips?.focusGlance} label="focus areas at a glance">
+                <h4 className="text-sm font-semibold text-slate-900">ESA focus areas at a glance</h4>
+              </ReportTip>
+              <AverageTickLegend tip={tips?.gradeTypeAverage} />
+            </div>
+            <div className={`mb-4 print:hidden ${digital ? "" : "hidden"}`}>
+              <AverageTickLegend tip={tips?.gradeTypeAverage} />
+            </div>
+            <div className="space-y-3 print:space-y-2" role="list" aria-label="ESA focus areas at a glance">
+              {focuses.map((area) => (
+                <div key={area.id} role="listitem">
+                  <ReportBar
+                    label={shortFocus(area.label)}
+                    score={area.score}
+                    average={average.focusAreas.find((item) => item.label === area.label)?.score}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="space-y-2" role="list" aria-label="ESA focus areas at a glance">
-            {focuses.map((area) => (
-              <div key={area.id} role="listitem">
-                <ReportBar
-                  label={shortFocus(area.label)}
-                  score={area.score}
-                  average={average.focusAreas.find((item) => item.label === area.label)?.score}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-        <ReportFooter page={1} total={totalPages} schoolName={name} />
+        </DigitalSection>
+        <ReportFooter page={1} total={totalPages} schoolName={name} digital={digital} />
       </ReportPage>
 
-      <ReportPage>
-        <div className="flex items-start justify-between gap-3">
+      <ReportPage unconstrained={unconstrained} digital={digital}>
+        <div className={`items-start justify-between gap-3 ${digital ? "hidden print:flex" : "flex"}`}>
           <div className="flex min-w-0 items-start gap-3">
             <AisdLogo className="h-10 w-auto" />
             <div>
@@ -625,67 +896,91 @@ export function CampusReport({
           </div>
           <p className="text-xs font-semibold text-slate-500">ESA OVERVIEW · Campus {card.campusId.replace(/-PILOT-\d+$/i, "")}</p>
         </div>
-        <div className="mt-4 grid min-h-0 flex-1 grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] items-stretch gap-5">
-          <div className="flex min-h-0 flex-col">
-            <h4 className="text-sm font-semibold text-slate-900">Campus vs grade-type average</h4>
-            <table className="mt-2 w-full table-fixed border-collapse text-[13px]">
-              <caption className={SR_ONLY}>
-                {campusVsAverageCaption(
-                  focuses.map((area) => ({
-                    label: area.label,
-                    campus: area.score,
-                    average: average.focusAreas.find((item) => item.label === area.label)?.score,
-                  })),
-                )}
-              </caption>
-              <thead>
-                <tr className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-                  <th scope="col" className="w-[58%] border border-slate-200 px-2 py-1.5 text-left font-semibold">Focus area</th>
-                  <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">Campus</th>
-                  <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">Avg</th>
-                </tr>
-              </thead>
-              <tbody>
-                {focuses.map((area) => (
-                  <tr key={area.id}>
-                    <th scope="row" className="border border-slate-200 px-2 py-1.5 text-left font-normal leading-snug text-slate-800">{area.label}</th>
-                    <ScoreCell score={area.score} strong />
-                    <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-500">
-                      {scoreNumber(average.focusAreas.find((item) => item.label === area.label)?.score)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="mt-3">
-              <ScoreLegend />
+        <div
+          className={`grid min-h-0 flex-1 items-stretch gap-3 print:mt-4 print:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] print:gap-5 ${
+            digital ? "grid-cols-1" : "mt-4 grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]"
+          }`}
+        >
+          <DigitalSection digital={digital} title="Campus vs grade-type average">
+            <div className="flex min-h-0 flex-col">
+              <div className={digital ? "hidden print:block" : ""}>
+                <ReportTip text={tips?.campusVsAverage} label="campus versus grade-type average">
+                  <h4 className="text-sm font-semibold text-slate-900">Campus vs grade-type average</h4>
+                </ReportTip>
+              </div>
+              {digital ? <FocusCompareStack focuses={focuses} averageFocuses={average.focusAreas} /> : null}
+              <div className={digital ? "hidden print:block" : ""}>
+                <table className="mt-2 w-full table-fixed border-collapse text-[13px]">
+                  <caption className={SR_ONLY}>
+                    {campusVsAverageCaption(
+                      focuses.map((area) => ({
+                        label: area.label,
+                        campus: area.score,
+                        average: average.focusAreas.find((item) => item.label === area.label)?.score,
+                      })),
+                    )}
+                  </caption>
+                  <thead>
+                    <tr className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                      <th scope="col" className="w-[58%] border border-slate-200 px-2 py-1.5 text-left font-semibold">Focus area</th>
+                      <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">Campus</th>
+                      <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">
+                        <abbr title="Grade-type average">Avg</abbr>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {focuses.map((area) => (
+                      <tr key={area.id}>
+                        <th scope="row" className="border border-slate-200 px-2 py-1.5 text-left font-normal leading-snug text-slate-800">{area.label}</th>
+                        <ScoreCell score={area.score} strong />
+                        <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-500">
+                          {scoreNumber(average.focusAreas.find((item) => item.label === area.label)?.score)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-3">
+                <ScoreLegend tip={tips?.scoreLegend} />
+              </div>
             </div>
-          </div>
-          <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-              <h4 className="text-sm font-semibold text-slate-900">Campus-wide categories</h4>
-              <AverageTickLegend />
+          </DigitalSection>
+          <DigitalSection digital={digital} title="Campus-wide categories">
+            <div className="min-w-0">
+              <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
+                <ReportTip text={tips?.campusWideCategories} label="campus-wide categories">
+                  <h4 className="text-sm font-semibold text-slate-900">Campus-wide categories</h4>
+                </ReportTip>
+                <AverageTickLegend tip={tips?.gradeTypeAverage} />
+              </div>
+              {digital ? (
+                <div className="mb-4 print:hidden">
+                  <AverageTickLegend tip={tips?.gradeTypeAverage} />
+                </div>
+              ) : null}
+              <div
+                className={`grid gap-3 print:grid-cols-2 print:gap-2.5 ${digital ? "grid-cols-1" : "grid-cols-2"}`}
+                role="list"
+                aria-label="Campus-wide category charts"
+              >
+                {card.categories
+                  .filter((node) => !isHiddenReportLabel(node.label))
+                  .sort((a, b) => categories.indexOf(a.label) - categories.indexOf(b.label))
+                  .map((node) => (
+                    <div key={node.id} role="listitem">
+                      <CategoryBreakdownCard
+                        category={node}
+                        average={average.categories.find((item) => item.label === node.label)?.score}
+                      />
+                    </div>
+                  ))}
+              </div>
             </div>
-            <div
-              className="grid grid-cols-2 gap-2.5"
-              role="list"
-              aria-label="Campus-wide category charts"
-            >
-              {card.categories
-                .filter((node) => !isHiddenReportLabel(node.label))
-                .sort((a, b) => categories.indexOf(a.label) - categories.indexOf(b.label))
-                .map((node) => (
-                  <div key={node.id} role="listitem">
-                    <CategoryBreakdownCard
-                      category={node}
-                      average={average.categories.find((item) => item.label === node.label)?.score}
-                    />
-                  </div>
-                ))}
-            </div>
-          </div>
+          </DigitalSection>
         </div>
-        <ReportFooter page={2} total={totalPages} schoolName={name} />
+        <ReportFooter page={2} total={totalPages} schoolName={name} digital={digital} />
       </ReportPage>
 
       {focuses.map((focus, index) => {
@@ -693,8 +988,8 @@ export function CampusReport({
         const scoredSpaces = spaceRows.filter((row) => !row.missing && row.space)
         const hasMissingSpaces = spaceRows.some((row) => row.missing)
         return (
-          <ReportPage key={focus.id}>
-            <div className="flex items-start justify-between gap-3">
+          <ReportPage key={focus.id} unconstrained={unconstrained} digital={digital}>
+            <div className={`items-start justify-between gap-3 ${digital ? "hidden print:flex" : "flex"}`}>
               <div className="flex min-w-0 items-start gap-3">
                 <AisdLogo className="h-10 w-auto" />
                 <div>
@@ -705,98 +1000,135 @@ export function CampusReport({
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Focus score</p>
+                <ReportTip text={tips?.focusScore} label={`${focus.label} focus score`}>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Focus score</p>
+                </ReportTip>
                 <ScoreText score={focus.score} className="text-4xl font-bold tabular-nums" />
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <Observations
-                storageKey={`${card.schoolId}:${focus.label}`}
-                preset={focusObservationSlots(focus, card, fleet, schoolLevel, expectedSpaces)}
-              />
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-                <h4 className="text-sm font-semibold text-slate-900">Space types</h4>
-                <ScoreLegend />
-              </div>
-              <table className="w-full table-fixed border-collapse text-[12px]">
-                <caption className={SR_ONLY}>
-                  {spaceTypeTableCaption(
-                    focus.label,
-                    spaceRows.map((row) => ({
-                      label: row.label,
-                      missing: row.missing,
-                      total: row.space?.score,
-                    })),
-                  )}
-                </caption>
-                <thead>
-                  <tr className="bg-slate-50 text-[10px] text-slate-500">
-                    <th
-                      scope="col"
-                      className="w-[22%] border border-slate-200 px-2 py-1.5 text-left font-semibold uppercase tracking-wide"
-                    >
-                      Space type
-                    </th>
-                    {categories.map((category) => (
-                      <th
-                        key={category}
-                        scope="col"
-                        className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold leading-tight"
-                      >
-                        {category}
-                      </th>
-                    ))}
-                    <th scope="col" className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">
-                      Total
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {spaceRows.map((row) => (
-                    <tr key={row.space?.id ?? `missing:${row.label}`}>
-                      <th
-                        scope="row"
-                        className={`border border-slate-200 px-2 py-1.5 text-left font-normal ${
-                          row.missing ? "italic text-slate-400" : "text-slate-800"
-                        }`}
-                      >
-                        {row.label}
-                      </th>
-                      {categories.map((category) => (
-                        <ScoreCell
-                          key={category}
-                          blank={row.missing}
-                          score={row.space ? spaceTypeCategoryScore(row.space, category) : null}
-                        />
-                      ))}
-                      <ScoreCell blank={row.missing} score={row.space?.score} strong />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {hasMissingSpaces ? (
-                <p className="mt-2 text-[11px] leading-snug text-slate-500">
-                  Missing space types are accounted for in the Space Sufficiency calculation.
+                <p className="sr-only">
+                  {focus.label} focus score {scoreNumber(focus.score)}
+                  {scoreBandLabel(focus.score) ? `, ${scoreBandLabel(focus.score)} band` : ""}
                 </p>
-              ) : null}
+              </div>
             </div>
 
-            <div
-              className="mt-4 grid grid-cols-2 gap-3"
-              role="list"
-              aria-label={`${focus.label} space type charts`}
+            <DigitalSection
+              digital={digital}
+              title={focus.label}
+              trailing={
+                <ScoreChip
+                  score={focus.score}
+                  className="rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
+                />
+              }
             >
-              {scoredSpaces.map((row) => (
-                <div key={`${row.space!.id}-detail`} role="listitem">
-                  <SpaceScoreCard space={row.space!} categories={categories} />
+              <div className={digital ? "print:mt-5" : "mt-5"}>
+                <Observations
+                  storageKey={`${card.schoolId}:${focus.label}`}
+                  preset={focusObservationSlots(focus, card, fleet, schoolLevel, expectedSpaces)}
+                  readOnly={publicView}
+                  tip={tips?.observations}
+                  digital={digital}
+                />
+                {publicView ? null : renderSectionNotes?.(focus.label, focus.label)}
+              </div>
+            </DigitalSection>
+
+            <DigitalSection digital={digital} title={`${shortFocus(focus.label)} space types`}>
+              <div className={digital ? "print:mt-5" : "mt-5"}>
+                <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
+                  <ReportTip text={tips?.spaceTypeTable} label={`${focus.label} space types`}>
+                    <h4 className="text-sm font-semibold text-slate-900">Space types</h4>
+                  </ReportTip>
+                  <ScoreLegend tip={tips?.scoreLegend} />
                 </div>
-              ))}
-            </div>
-            <ReportFooter page={3 + index} total={totalPages} schoolName={name} />
+                {digital ? (
+                  <div className="mb-4 print:hidden">
+                    <ScoreLegend tip={tips?.scoreLegend} />
+                  </div>
+                ) : null}
+                {digital ? <SpaceTypeStack rows={spaceRows} categories={categories} /> : null}
+                <div className={digital ? "hidden print:block" : ""}>
+                  <table className="w-full table-fixed border-collapse text-[12px]">
+                    <caption className={SR_ONLY}>
+                      {spaceTypeTableCaption(
+                        focus.label,
+                        spaceRows.map((row) => ({
+                          label: row.label,
+                          missing: row.missing,
+                          total: row.space?.score,
+                        })),
+                      )}
+                    </caption>
+                    <thead>
+                      <tr className="bg-slate-50 text-[10px] text-slate-500">
+                        <th
+                          scope="col"
+                          className="w-[22%] border border-slate-200 px-2 py-1.5 text-left font-semibold uppercase tracking-wide"
+                        >
+                          Space type
+                        </th>
+                        {categories.map((category) => (
+                          <th
+                            key={category}
+                            scope="col"
+                            className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold leading-tight"
+                          >
+                            {category}
+                          </th>
+                        ))}
+                        <th scope="col" className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">
+                          Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {spaceRows.map((row) => (
+                        <tr key={row.space?.id ?? `missing:${row.label}`}>
+                          <th
+                            scope="row"
+                            className={`border border-slate-200 px-2 py-1.5 text-left font-normal ${
+                              row.missing ? "italic text-slate-400" : "text-slate-800"
+                            }`}
+                          >
+                            {row.label}
+                          </th>
+                          {categories.map((category) => (
+                            <ScoreCell
+                              key={category}
+                              blank={row.missing}
+                              score={row.space ? spaceTypeCategoryScore(row.space, category) : null}
+                            />
+                          ))}
+                          <ScoreCell blank={row.missing} score={row.space?.score} strong />
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {hasMissingSpaces ? (
+                  <ReportTip text={tips?.missingSpaces} label="missing space types">
+                    <p className="mt-3 text-sm leading-relaxed text-slate-500 print:mt-2 print:text-[11px] print:leading-snug">
+                      Missing space types are accounted for in the Space Sufficiency calculation.
+                    </p>
+                  </ReportTip>
+                ) : null}
+              </div>
+            </DigitalSection>
+
+            <DigitalSection digital={digital} title={`${shortFocus(focus.label)} charts`}>
+              <div
+                className={`grid gap-3 print:mt-4 print:grid-cols-2 ${digital ? "grid-cols-1" : "mt-4 grid-cols-2"}`}
+                role="list"
+                aria-label={`${focus.label} space type charts`}
+              >
+                {scoredSpaces.map((row) => (
+                  <div key={`${row.space!.id}-detail`} role="listitem">
+                    <SpaceScoreCard space={row.space!} categories={categories} tip={tips?.spaceTypeChart} />
+                  </div>
+                ))}
+              </div>
+            </DigitalSection>
+            <ReportFooter page={3 + index} total={totalPages} schoolName={name} digital={digital} />
           </ReportPage>
         )
       })}
