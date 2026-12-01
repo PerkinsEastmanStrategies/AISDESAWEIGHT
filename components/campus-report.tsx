@@ -424,15 +424,18 @@ function DigitalSection({
   title,
   defaultOpen = true,
   trailing,
+  heading = "h2",
   children,
 }: {
   digital: boolean
   title: ReactNode
   defaultOpen?: boolean
   trailing?: ReactNode
+  heading?: "h2" | "h3"
   children: ReactNode
 }) {
   const [open, setOpen] = useState(defaultOpen)
+  const TitleTag = heading
   if (!digital) return <>{children}</>
   return (
     <details
@@ -444,7 +447,7 @@ function DigitalSection({
       }}
     >
       <summary className="report-digital-summary flex cursor-pointer items-center gap-3 px-4 py-4 text-left marker:content-none [-webkit-tap-highlight-color:transparent] print:hidden">
-        <h2 className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-900">{title}</h2>
+        <TitleTag className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-900">{title}</TitleTag>
         {trailing ? <span className="shrink-0">{trailing}</span> : null}
         <ChevronDown
           size={20}
@@ -456,6 +459,48 @@ function DigitalSection({
         {children}
       </div>
     </details>
+  )
+}
+
+function DigitalFocusBlock({
+  digital,
+  index,
+  total,
+  title,
+  score,
+  focusId,
+  children,
+}: {
+  digital: boolean
+  index: number
+  total: number
+  title: string
+  score: number | null
+  focusId: string
+  children: ReactNode
+}) {
+  if (!digital) return <>{children}</>
+  return (
+    <section id={`focus-${focusId}`} className="scroll-mt-36 print:contents">
+      <div className="rounded-[1.75rem] bg-slate-200/70 p-3 sm:p-4 print:contents print:p-0">
+        <header className="mb-3 px-1 pt-1 print:hidden">
+          <div className="flex items-center gap-3">
+            <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              Focus area {index} of {total}
+            </p>
+            <span className="h-px min-w-8 flex-1 bg-slate-400/70" aria-hidden />
+          </div>
+          <div className="mt-2 flex items-start justify-between gap-3">
+            <h2 className="min-w-0 text-xl font-semibold leading-tight tracking-tight text-slate-900">{title}</h2>
+            <ScoreChip
+              score={score}
+              className="shrink-0 rounded-lg px-2.5 py-1 text-base font-bold tabular-nums"
+            />
+          </div>
+        </header>
+        <div className="flex flex-col gap-2 print:contents">{children}</div>
+      </div>
+    </section>
   )
 }
 
@@ -757,7 +802,7 @@ export function CampusReport({
   return (
     <ReportPaletteContext.Provider value={palette}>
     <ReportFitProvider>
-    <div className={`report-print-root space-y-3 print:space-y-0 ${digital ? "report-digital" : ""}`}>
+    <div className={`report-print-root print:space-y-0 ${digital ? "report-digital space-y-4 sm:space-y-5" : "space-y-3"}`}>
       <div className={`print:hidden ${digital ? "pb-1" : "flex flex-wrap items-center justify-end gap-2"}`}>
         <button
           type="button"
@@ -870,11 +915,24 @@ export function CampusReport({
             <div className="space-y-3 print:space-y-2" role="list" aria-label="ESA focus areas at a glance">
               {focuses.map((area) => (
                 <div key={area.id} role="listitem">
-                  <ReportBar
-                    label={shortFocus(area.label)}
-                    score={area.score}
-                    average={average.focusAreas.find((item) => item.label === area.label)?.score}
-                  />
+                  {digital ? (
+                    <a
+                      href={`#focus-${area.id}`}
+                      className="block rounded-2xl -mx-1 px-1 py-1 text-inherit no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76] print:contents"
+                    >
+                      <ReportBar
+                        label={shortFocus(area.label)}
+                        score={area.score}
+                        average={average.focusAreas.find((item) => item.label === area.label)?.score}
+                      />
+                    </a>
+                  ) : (
+                    <ReportBar
+                      label={shortFocus(area.label)}
+                      score={area.score}
+                      average={average.focusAreas.find((item) => item.label === area.label)?.score}
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -983,12 +1041,28 @@ export function CampusReport({
         <ReportFooter page={2} total={totalPages} schoolName={name} digital={digital} />
       </ReportPage>
 
+      {digital ? (
+        <div className="print:hidden px-1 pt-2 pb-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Scoring focus areas</p>
+          <div className="mt-2 h-px bg-slate-300" />
+        </div>
+      ) : null}
+
+      <div className={digital ? "space-y-8 print:contents" : ""}>
       {focuses.map((focus, index) => {
         const spaceRows = focusSpaceTableRows(focus, card, fleet, expectedSpaces)
         const scoredSpaces = spaceRows.filter((row) => !row.missing && row.space)
         const hasMissingSpaces = spaceRows.some((row) => row.missing)
         return (
           <ReportPage key={focus.id} unconstrained={unconstrained} digital={digital}>
+            <DigitalFocusBlock
+              digital={digital}
+              index={index + 1}
+              total={focuses.length}
+              title={focus.label}
+              score={focus.score}
+              focusId={focus.id}
+            >
             <div className={`items-start justify-between gap-3 ${digital ? "hidden print:flex" : "flex"}`}>
               <div className="flex min-w-0 items-start gap-3">
                 <AisdLogo className="h-10 w-auto" />
@@ -1011,16 +1085,7 @@ export function CampusReport({
               </div>
             </div>
 
-            <DigitalSection
-              digital={digital}
-              title={focus.label}
-              trailing={
-                <ScoreChip
-                  score={focus.score}
-                  className="rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
-                />
-              }
-            >
+            <DigitalSection digital={digital} title="Observations" heading="h3">
               <div className={digital ? "print:mt-5" : "mt-5"}>
                 <Observations
                   storageKey={`${card.schoolId}:${focus.label}`}
@@ -1033,7 +1098,7 @@ export function CampusReport({
               </div>
             </DigitalSection>
 
-            <DigitalSection digital={digital} title={`${shortFocus(focus.label)} space types`}>
+            <DigitalSection digital={digital} title="Space types" heading="h3">
               <div className={digital ? "print:mt-5" : "mt-5"}>
                 <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
                   <ReportTip text={tips?.spaceTypeTable} label={`${focus.label} space types`}>
@@ -1115,7 +1180,7 @@ export function CampusReport({
               </div>
             </DigitalSection>
 
-            <DigitalSection digital={digital} title={`${shortFocus(focus.label)} charts`}>
+            <DigitalSection digital={digital} title="Charts" heading="h3">
               <div
                 className={`grid gap-3 print:mt-4 print:grid-cols-2 ${digital ? "grid-cols-1" : "mt-4 grid-cols-2"}`}
                 role="list"
@@ -1129,9 +1194,11 @@ export function CampusReport({
               </div>
             </DigitalSection>
             <ReportFooter page={3 + index} total={totalPages} schoolName={name} digital={digital} />
+            </DigitalFocusBlock>
           </ReportPage>
         )
       })}
+      </div>
     </div>
     </ReportFitProvider>
     </ReportPaletteContext.Provider>
