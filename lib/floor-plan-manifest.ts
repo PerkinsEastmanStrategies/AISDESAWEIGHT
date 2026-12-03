@@ -166,6 +166,33 @@ function coreSchoolName(value: string): string {
   return normalizeName(value).replace(/\s+(ELEMENTARY|MIDDLE|HIGH|ECHS|ES|MS|HS|ALT)$/i, "")
 }
 
+function equivalentManifestNames(value: string): string[] {
+  const name = normalizeName(value)
+  if (!name) return []
+  const names = new Set([name, coreSchoolName(name)])
+  if (/\sK-3$/.test(name)) names.add(name.replace(/\sK-3$/, " ES"))
+  if (/\sES$/.test(name)) names.add(name.replace(/\sES$/, " K-3"))
+  if (/\s4-6$/.test(name)) names.add(name.replace(/\s4-6$/, " INTERMEDIATE"))
+  if (/\sINTERMEDIATE$/.test(name)) names.add(name.replace(/\sINTERMEDIATE$/, " 4-6"))
+  return [...names].filter(Boolean)
+}
+
+function rowManifestNames(row: FloorPlanManifestRow): string[] {
+  return [row.schoolName, row.updatedName].filter(Boolean).flatMap((name) => equivalentManifestNames(name!))
+}
+
+function namesOverlap(left: string[], right: string[]): boolean {
+  if (!left.length || !right.length) return false
+  const wanted = new Set(left)
+  return right.some((name) => wanted.has(name))
+}
+
+function manifestGroupKey(campusId: string, schoolName: string): string {
+  const name = normalizeName(schoolName)
+  if (campusId && name) return `${campusId}::${name}`
+  return campusId || name
+}
+
 export function matchManifestRow(
   rows: FloorPlanManifestRow[],
   campusId: string,
@@ -173,20 +200,21 @@ export function matchManifestRow(
 ): FloorPlanManifestRow | undefined {
   const clone = testCampusCloneForSchool({ campusId, name: schoolName, id: "" })
   const sourceId = sourceCampusId(clone?.sourceCampusId || campusId)
-  const byCampus = rows.find((row) => row.campusId && row.campusId === sourceId)
-  if (byCampus) return byCampus
-
   const namesToTry = [schoolName, clone?.sourceName, clone?.displayName].filter(Boolean) as string[]
+
   for (const name of namesToTry) {
-    const wanted = normalizeName(name)
-    const wantedCore = coreSchoolName(name)
-    const match = rows.find((row) => {
-      const names = [row.schoolName, row.updatedName].filter(Boolean).map((rowName) => normalizeName(rowName!))
-      if (names.includes(wanted)) return true
-      return names.map(coreSchoolName).includes(wantedCore)
-    })
-    if (match) return match
+    const wanted = equivalentManifestNames(name)
+    const matches = rows.filter((row) => namesOverlap(wanted, rowManifestNames(row)))
+    if (matches.length === 1) return matches[0]
+    if (matches.length > 1) {
+      const withCampus = sourceId ? matches.filter((row) => row.campusId === sourceId) : matches
+      return withCampus[0] ?? matches[0]
+    }
   }
+
+  if (!sourceId) return undefined
+  const byCampus = rows.filter((row) => row.campusId === sourceId)
+  if (byCampus.length === 1) return byCampus[0]
 }
 
 function normalizeFloorLevelId(raw: string): FloorLevelId | null {
@@ -205,7 +233,7 @@ export function supabaseRowsToManifest(rows: FloorPlanManifestDbRow[]): FloorPla
     const levelId = normalizeFloorLevelId(row.floor_level_id ?? "")
     const filename = row.filename?.trim() || row.mobile_filename?.trim() || ""
     if (!levelId || !filename || !isFloorPlanSvgFilename(filename)) continue
-    const key = campusId || normalizeName(schoolName)
+    const key = manifestGroupKey(campusId, schoolName)
     let existing = byKey.get(key)
     if (!existing) {
       existing = { schoolName, campusId, floors: {} }
