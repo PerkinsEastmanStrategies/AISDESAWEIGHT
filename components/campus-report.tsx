@@ -188,6 +188,36 @@ function AverageTickLegend({ label = "Grade-type average", tip }: { label?: stri
   )
 }
 
+function scoreFillPercent(score: number | null | undefined): number {
+  if (score == null || Number.isNaN(score)) return 0
+  return Math.max(0, Math.min(100, score))
+}
+
+function ScoreFillBar({
+  score,
+  className = "h-2.5 print:h-2",
+  trackClassName = "bg-slate-100",
+}: {
+  score: number | null | undefined
+  className?: string
+  trackClassName?: string
+}) {
+  const palette = useReportPalette()
+  return (
+    <div className={`overflow-hidden rounded-full ${trackClassName} ${className}`}>
+      {score != null && !Number.isNaN(score) ? (
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${scoreFillPercent(score)}%`,
+            backgroundColor: scoreBandHex(score, palette),
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
 function ReportBar({
   label,
   score,
@@ -211,7 +241,7 @@ function ReportBar({
             <div
               className="h-3.5 rounded-full print:h-3"
               style={{
-                width: `${Math.max(0, Math.min(100, score))}%`,
+                width: `${scoreFillPercent(score)}%`,
                 backgroundColor: scoreBandHex(score, palette),
               }}
             />
@@ -716,35 +746,41 @@ function SpaceScoreCard({
               <div className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-2">
                 <div>
                   <p className="text-[13px] font-medium text-slate-700 print:text-[11px]">{category}</p>
-                  <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100 print:h-2">
-                    {score != null ? (
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${Math.max(0, Math.min(100, score))}%`,
-                          backgroundColor: scoreBandHex(score, palette),
-                        }}
-                      />
-                    ) : null}
-                  </div>
+                  <ScoreFillBar score={score} className="mt-1 h-2.5 print:h-2" />
                 </div>
                 <ScoreText score={score} className="text-right text-[13px] font-semibold tabular-nums print:text-[11px]" />
               </div>
               {subs.length ? (
-                <div className="mt-2 flex flex-col gap-1.5 print:mt-1.5 print:flex-row print:flex-wrap print:gap-1">
-                  {subs.map((sub) => {
-                    const colors = scoreBandColors(sub.score, palette)
-                    return (
-                      <span
-                        key={sub.id}
-                        className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-[12px] leading-snug print:inline print:rounded-md print:px-1.5 print:py-0.5 print:text-[10px] print:leading-tight"
-                        style={{ backgroundColor: colors.bg, color: colors.fg }}
-                      >
-                        {reportDisplayLabel(sub.label)} {scoreNumber(sub.score)}
-                      </span>
-                    )
-                  })}
-                </div>
+                <>
+                  <div className="mt-2 flex flex-col gap-1.5 pl-3 print:hidden">
+                    {subs.map((sub) => (
+                      <div key={sub.id} className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-2">
+                        <div>
+                          <p className="text-[12px] leading-snug text-slate-600">{reportDisplayLabel(sub.label)}</p>
+                          <ScoreFillBar score={sub.score} className="mt-1 h-2" />
+                        </div>
+                        <ScoreText
+                          score={sub.score}
+                          className="text-right text-[12px] font-semibold tabular-nums"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-1.5 hidden flex-row flex-wrap gap-1 print:flex">
+                    {subs.map((sub) => {
+                      const colors = scoreBandColors(sub.score, palette)
+                      return (
+                        <span
+                          key={sub.id}
+                          className="rounded-md px-1.5 py-0.5 text-[10px] leading-tight"
+                          style={{ backgroundColor: colors.bg, color: colors.fg }}
+                        >
+                          {reportDisplayLabel(sub.label)} {scoreNumber(sub.score)}
+                        </span>
+                      )
+                    })}
+                  </div>
+                </>
               ) : null}
             </div>
           )
