@@ -18205,7 +18205,7 @@
       "subcategory": "Safety & Supervision",
       "questionId": "OD-033",
       "question": "Does the play field have site lighting to allow for safe evening use?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "ES",
@@ -24385,7 +24385,7 @@
       "subcategory": "Adjacency & Access",
       "questionId": "TA-020",
       "question": "Is the Theater Arts Studio located in close proximity to the Empower Center?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "MS",
@@ -24915,7 +24915,7 @@
       "subcategory": "Storage",
       "questionId": "AT-005",
       "question": "How many storage rooms are provided?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "MS",
@@ -25715,7 +25715,7 @@
       "subcategory": "Adjacency & Access",
       "questionId": "DC-024",
       "question": "What is the Dining Commons' proximity to the Empower Center?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "MS",
@@ -25775,7 +25775,7 @@
       "subcategory": "Availability",
       "questionId": "DC-006",
       "question": "How many dispersed Dining Commons locations are provided?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "MS",
@@ -25995,7 +25995,7 @@
       "subcategory": "Adjacency & Access",
       "questionId": "EM-005",
       "question": "Is there close proximity to a custodial space that has the capacity for housing specialized equipment?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "MS",
@@ -26985,7 +26985,7 @@
       "subcategory": "Safety & Supervision",
       "questionId": "OD-033",
       "question": "Does the play field have site lighting to allow for safe evening use?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "MS",
@@ -32855,7 +32855,7 @@
       "subcategory": "Display & Presentation",
       "questionId": "BB-006",
       "question": "Which built-in systems for displaying student work are provided?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -33815,7 +33815,7 @@
       "subcategory": "Adjacency & Access",
       "questionId": "TA-020",
       "question": "Is the Theater Arts Studio located in close proximity to the Empower Center?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -34225,7 +34225,7 @@
       "subcategory": "Availability",
       "questionId": "NH-011",
       "question": "How many Science Labs are in the neighborhood?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -34425,7 +34425,7 @@
       "subcategory": "Storage",
       "questionId": "AT-005",
       "question": "How many storage rooms are provided?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -34465,7 +34465,7 @@
       "subcategory": "Availability",
       "questionId": "AT-006",
       "question": "How many small group rooms are provided?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -35665,7 +35665,7 @@
       "subcategory": "Adjacency & Access",
       "questionId": "DC-024",
       "question": "What is the Dining Commons' proximity to the Empower Center?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -35725,7 +35725,7 @@
       "subcategory": "Availability",
       "questionId": "DC-006",
       "question": "How many dispersed Dining Commons locations are provided?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -35925,7 +35925,7 @@
       "subcategory": "Adjacency & Access",
       "questionId": "EM-005",
       "question": "Is there close proximity to a custodial space that has the capacity for housing specialized equipment?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -36365,7 +36365,7 @@
       "subcategory": "Availability",
       "questionId": "MC-007",
       "question": "How many group rooms are provided?",
-      "weight": 6
+      "weight": 0
     },
     {
       "schoolLevel": "HS",
@@ -36685,7 +36685,7 @@
       "subcategory": "Availability",
       "questionId": "OD-030",
       "question": "Is there a play field?",
-      "weight": 0
+      "weight": 9
     },
     {
       "schoolLevel": "HS",
@@ -36805,7 +36805,7 @@
       "subcategory": "Safety & Supervision",
       "questionId": "OD-033",
       "question": "Does the play field have site lighting to allow for safe evening use?",
-      "weight": 6
+      "weight": 0
     }
   ]
 }

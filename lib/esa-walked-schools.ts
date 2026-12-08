@@ -70,7 +70,7 @@ interface ResponseRow {
   photos?: string[] | null
 }
 
-export const SNAPSHOT_UNITS_FORMAT = 12
+export const SNAPSHOT_UNITS_FORMAT = 13
 
 function asResponseValue(value: unknown): string | string[] {
   if (Array.isArray(value)) return value.map((item) => String(item))

@@ -613,7 +613,7 @@ ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-019,Are th
 ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-028,Does the hard play area have site lighting to allow for safe evening use?,6
 ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-029,Are there clear sightlines from routinely occupied or supervised areas to the hard play area?,15
 ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-032,Are there clear sightlines from routinely occupied or supervised areas to the play field?,3
-ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-033,Does the play field have site lighting to allow for safe evening use?,6
+ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-033,Does the play field have site lighting to allow for safe evening use?,0
 ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-035,Are there clear sightlines from routinely occupied or supervised areas to the outdoor studio?,6
 ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-042,Are there clear sightlines from routinely occupied or supervised areas to the produce garden?,3
 ES,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-046,Are there clear sightlines from routinely occupied or supervised areas to the habitat garden?,3
@@ -1231,7 +1231,7 @@ MS,Performing Arts,Theater Arts Studio,Amenities,Display & Presentation,TA-012,H
 MS,Performing Arts,Theater Arts Studio,Amenities,Storage,TA-008,Select all that apply (storage),0
 MS,Performing Arts,Theater Arts Studio,Amenities,Storage,TA-009,How sufficient does the storage appear for the space's program needs?,6
 MS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-019,Is the Theater Arts Studio adjacent or in close proximity to the stage?,6
-MS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-020,Is the Theater Arts Studio located in close proximity to the Empower Center?,6
+MS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-020,Is the Theater Arts Studio located in close proximity to the Empower Center?,0
 MS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-021,How many storage rooms are directly accessible from the theater arts studio?,6
 MS,Performing Arts,Theater Arts Studio,Function,Availability,TA-001,Is this space type present at the school?,0
 MS,Performing Arts,Theater Arts Studio,Infrastructure,Flooring & Surface Finishes,TA-018,What type of flooring is in the space?,6
@@ -1284,7 +1284,7 @@ MS,Neighborhoods,Open Collaboration,Infrastructure,Utilities & Technology,OC-004
 MS,Neighborhoods,Open Collaboration,Infrastructure,Utilities & Technology,OC-012,Select all that are present (water access),6
 MS,Neighborhoods,Open Collaboration,Observational,Observational,OC-013,Select all that apply (Education Efficiency),0
 MS,Neighborhoods,Open Collaboration,Occupant Experience,Safety & Supervision,OC-005,What type of visibility do neighboring studios have into the space?,6
-MS,Athletics and Wellness,Athletics Wing,Amenities,Storage,AT-005,How many storage rooms are provided?,6
+MS,Athletics and Wellness,Athletics Wing,Amenities,Storage,AT-005,How many storage rooms are provided?,0
 MS,Athletics and Wellness,Athletics Wing,Function,Adjacency & Access,AT-002,Does the athletics wing provide direct access to the outdoor athletics area?,6
 MS,Athletics and Wellness,Athletics Wing,Function,Availability,AT-003,Select all that are present (spaces checklist),0
 MS,Athletics and Wellness,Athletics Wing,Function,Availability,AT-007,How many Athletics and Wellness PLCs are provided?,0
@@ -1364,13 +1364,13 @@ MS,Shared Spaces,Dining Commons,Amenities,Storage,DC-020,Select all that apply (
 MS,Shared Spaces,Dining Commons,Amenities,Storage,DC-030,Is the custodial storage sufficient for all custodial equipment to be kept out of sight when not in use?,6
 MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-005,Which best describes the Dining Commons configuration?,6
 MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-023,What is the Dining Commons' proximity to the gymnasium?,6
-MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-024,What is the Dining Commons' proximity to the Empower Center?,6
+MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-024,What is the Dining Commons' proximity to the Empower Center?,0
 MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-025,Select all that apply (entrance and access),6
 MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-026,Can the Dining Commons be accessed for after-hours use while restricting access to the rest of campus?,6
 MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-027,Select all that apply (restroom proximity),6
 MS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-028,"If the rest of the campus is locked down, are the restrooms identified above still accessible from the Dining Commons?",6
 MS,Shared Spaces,Dining Commons,Function,Availability,DC-001,Is this space type present at the school?,0
-MS,Shared Spaces,Dining Commons,Function,Availability,DC-006,How many dispersed Dining Commons locations are provided?,6
+MS,Shared Spaces,Dining Commons,Function,Availability,DC-006,How many dispersed Dining Commons locations are provided?,0
 MS,Shared Spaces,Dining Commons,Function,Availability,DC-021,Is there a stage in the Dining Commons?,6
 MS,Shared Spaces,Dining Commons,Infrastructure,Flooring & Surface Finishes,DC-003,What type of flooring is in the space?,6
 MS,Shared Spaces,Dining Commons,Infrastructure,Utilities & Technology,DC-009,Are there any visible workarounds accommodating a lack of power outlets?,6
@@ -1392,7 +1392,7 @@ MS,Shared Spaces,Empower Center,Amenities,Furniture & Equipment,EM-033,Select al
 MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-002,Is the space located on the ground floor?,6
 MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-003,"Is the space accessible from a primary circulation path, rather than embedded within a single department?",6
 MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-004,What is the Empower Center's proximity to the Dining Commons?,0
-MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-005,Is there close proximity to a custodial space that has the capacity for housing specialized equipment?,6
+MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-005,Is there close proximity to a custodial space that has the capacity for housing specialized equipment?,0
 MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-007,Do the Staging Areas have a 12' wide opening connecting to their adjacent Core Space?,6
 MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-008,Select what best describes the space (staging area connections),6
 MS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-010,What sightlines does the Control Room have into the Core Space(s)?,6
@@ -1491,7 +1491,7 @@ MS,Outdoor,Outdoor Spaces,Occupant Experience,Occupant Comfort,OD-027,Does the h
 MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-028,Does the hard play area have site lighting to allow for safe evening use?,6
 MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-029,Are there clear sightlines from routinely occupied or supervised areas to the hard play area?,15
 MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-032,Are there clear sightlines from routinely occupied or supervised areas to the play field?,3
-MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-033,Does the play field have site lighting to allow for safe evening use?,6
+MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-033,Does the play field have site lighting to allow for safe evening use?,0
 MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-035,Are there clear sightlines from routinely occupied or supervised areas to the outdoor studio?,6
 MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-042,Are there clear sightlines from routinely occupied or supervised areas to the produce garden?,3
 MS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-046,Are there clear sightlines from routinely occupied or supervised areas to the habitat garden?,3
@@ -2078,7 +2078,7 @@ HS,Performing Arts,Auditorium,Occupant Experience,Circulation & Egress,AU-003,"I
 HS,Performing Arts,Auditorium,Occupant Experience,Occupant Comfort,AU-010,What type of acoustic treatment is in the room?,0
 HS,Performing Arts,Auditorium,Occupant Experience,Occupant Comfort,AU-011,How many walls have acoustic treatment in the room?,6
 HS,Performing Arts,Black Box,Amenities,Display & Presentation,BB-005,"How much writable surface (e.g., markerboard) is provided, excluding glass? Include both fixed and mobile writable surfaces in your count.",6
-HS,Performing Arts,Black Box,Amenities,Display & Presentation,BB-006,Which built-in systems for displaying student work are provided?,6
+HS,Performing Arts,Black Box,Amenities,Display & Presentation,BB-006,Which built-in systems for displaying student work are provided?,0
 HS,Performing Arts,Black Box,Amenities,Display & Presentation,BB-007,How much tackboard/tackwall/tackstrip is provided? Include both fixed and mobile surfaces.,6
 HS,Performing Arts,Black Box,Amenities,Storage,BB-003,Select all that apply (storage),0
 HS,Performing Arts,Black Box,Amenities,Storage,BB-004,How sufficient does the storage appear for the space's program needs?,6
@@ -2174,7 +2174,7 @@ HS,Performing Arts,Theater Arts Studio,Amenities,Display & Presentation,TA-012,H
 HS,Performing Arts,Theater Arts Studio,Amenities,Storage,TA-008,Select all that apply (storage),0
 HS,Performing Arts,Theater Arts Studio,Amenities,Storage,TA-009,How sufficient does the storage appear for the space's program needs?,6
 HS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-019,Is the Theater Arts Studio adjacent or in close proximity to the stage?,6
-HS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-020,Is the Theater Arts Studio located in close proximity to the Empower Center?,6
+HS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-020,Is the Theater Arts Studio located in close proximity to the Empower Center?,0
 HS,Performing Arts,Theater Arts Studio,Function,Adjacency & Access,TA-022,How many storage rooms are directly accessible from the theater arts studio?,6
 HS,Performing Arts,Theater Arts Studio,Function,Availability,TA-001,Is this space type present at the school?,0
 HS,Performing Arts,Theater Arts Studio,Infrastructure,Flooring & Surface Finishes,TA-018,What type of flooring is in the space?,6
@@ -2215,7 +2215,7 @@ HS,Neighborhoods,Neighborhood,Function,Availability,NH-001,Is this space type pr
 HS,Neighborhoods,Neighborhood,Function,Availability,NH-006,Select all that are present (spaces checklist),6
 HS,Neighborhoods,Neighborhood,Function,Availability,NH-008,How many small group rooms (fits 3-5 students) are in the neighborhood?,0
 HS,Neighborhoods,Neighborhood,Function,Availability,NH-010,Is there a large group room (fits 8-14 students) in the neighborhood?,0
-HS,Neighborhoods,Neighborhood,Function,Availability,NH-011,How many Science Labs are in the neighborhood?,6
+HS,Neighborhoods,Neighborhood,Function,Availability,NH-011,How many Science Labs are in the neighborhood?,0
 HS,Neighborhoods,Neighborhood,Function,Layout & Flexibility,NH-003,Does main circulation avoid traveling through the neighborhood to limit opportunities for disruption?,6
 HS,Neighborhoods,Neighborhood,Function,Layout & Flexibility,NH-015,How many operable partitions (between studios and/or open collaboration spaces) does the neighborhood have?,6
 HS,Neighborhoods,Neighborhood,Observational,Observational,NH-016,Can the neighborhood function as a space for student social emotional regulation? (Check all that apply),0
@@ -2235,11 +2235,11 @@ HS,Neighborhoods,Open Collaboration,Infrastructure,Utilities & Technology,OC-004
 HS,Neighborhoods,Open Collaboration,Infrastructure,Utilities & Technology,OC-012,Select all that are present (water access),6
 HS,Neighborhoods,Open Collaboration,Observational,Observational,OC-013,Select all that apply (Education Efficiency),0
 HS,Neighborhoods,Open Collaboration,Occupant Experience,Safety & Supervision,OC-005,What type of visibility do neighboring studios have into the space?,6
-HS,Athletics and Wellness,Athletics Wing,Amenities,Storage,AT-005,How many storage rooms are provided?,6
+HS,Athletics and Wellness,Athletics Wing,Amenities,Storage,AT-005,How many storage rooms are provided?,0
 HS,Athletics and Wellness,Athletics Wing,Function,Adjacency & Access,AT-002,Does the athletics wing provide direct access to the outdoor athletics area?,6
 HS,Athletics and Wellness,Athletics Wing,Function,Availability,AT-003,Select all that are present (spaces checklist),0
 HS,Athletics and Wellness,Athletics Wing,Function,Availability,AT-004,Select all that are present (spaces checklist),0
-HS,Athletics and Wellness,Athletics Wing,Function,Availability,AT-006,How many small group rooms are provided?,6
+HS,Athletics and Wellness,Athletics Wing,Function,Availability,AT-006,How many small group rooms are provided?,0
 HS,Athletics and Wellness,Athletics Wing,Function,Availability,AT-007,How many Athletics and Wellness PLCs are provided?,0
 HS,Athletics and Wellness,Athletics Wing,Function,Availability,LR-002,Select all that are present:,6
 HS,Athletics and Wellness,Athletics Wing,Function,Layout & Flexibility,AT-001,Select all that apply (after-hours access),6
@@ -2359,13 +2359,13 @@ HS,Shared Spaces,Dining Commons,Amenities,Storage,DC-018,"Is a storage closet pr
 HS,Shared Spaces,Dining Commons,Amenities,Storage,DC-030,Is the custodial storage sufficient for all custodial equipment to be kept out of sight when not in use?,6
 HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-005,Which best describes the Dining Commons configuration?,6
 HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-023,What is the Dining Commons' proximity to the gymnasium?,6
-HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-024,What is the Dining Commons' proximity to the Empower Center?,6
+HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-024,What is the Dining Commons' proximity to the Empower Center?,0
 HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-025,Select all that apply (entrance and access),6
 HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-026,Can the Dining Commons be accessed for after-hours use while restricting access to the rest of campus?,6
 HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-027,Select all that apply (restroom proximity),6
 HS,Shared Spaces,Dining Commons,Function,Adjacency & Access,DC-028,"If the rest of the campus is locked down, are the restrooms identified above still accessible from the Dining Commons?",6
 HS,Shared Spaces,Dining Commons,Function,Availability,DC-001,Is this space type present at the school?,0
-HS,Shared Spaces,Dining Commons,Function,Availability,DC-006,How many dispersed Dining Commons locations are provided?,6
+HS,Shared Spaces,Dining Commons,Function,Availability,DC-006,How many dispersed Dining Commons locations are provided?,0
 HS,Shared Spaces,Dining Commons,Infrastructure,Flooring & Surface Finishes,DC-003,What type of flooring is in the space?,6
 HS,Shared Spaces,Dining Commons,Infrastructure,Utilities & Technology,DC-009,Are there any visible workarounds accommodating a lack of power outlets?,6
 HS,Shared Spaces,Dining Commons,Observational,Observational,DC-031,Can the Dining Commons support community gathering and learning activities in addition to meal service? (check all that apply),0
@@ -2385,7 +2385,7 @@ HS,Shared Spaces,Empower Center,Amenities,Furniture & Equipment,EM-033,Select al
 HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-002,Is the space located on the ground floor?,6
 HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-003,"Is the space accessible from a primary circulation path, rather than embedded within a single department?",6
 HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-004,What is the Empower Center's proximity to the Dining Commons?,0
-HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-005,Is there close proximity to a custodial space that has the capacity for housing specialized equipment?,6
+HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-005,Is there close proximity to a custodial space that has the capacity for housing specialized equipment?,0
 HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-007,Do the Staging Areas have a 12' wide opening connecting to their adjacent Core Space?,6
 HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-008,Select what best describes the space (staging area connections),6
 HS,Shared Spaces,Empower Center,Function,Adjacency & Access,EM-010,What sightlines does the Control Room have into the Core Space(s)?,6
@@ -2429,7 +2429,7 @@ HS,Shared Spaces,Library Media Center,Function,Adjacency & Access,MC-035,Select 
 HS,Shared Spaces,Library Media Center,Function,Availability,MC-001,Is this space type present at the school?,0
 HS,Shared Spaces,Library Media Center,Function,Availability,MC-005,Select all that apply (spaces checklist),6
 HS,Shared Spaces,Library Media Center,Function,Availability,MC-006,How many offices are provided?,6
-HS,Shared Spaces,Library Media Center,Function,Availability,MC-007,How many group rooms are provided?,6
+HS,Shared Spaces,Library Media Center,Function,Availability,MC-007,How many group rooms are provided?,0
 HS,Shared Spaces,Library Media Center,Infrastructure,Flooring & Surface Finishes,MC-034,What type of flooring is in the space?,6
 HS,Shared Spaces,Library Media Center,Infrastructure,Utilities & Technology,MC-009,Select all that apply (lighting),6
 HS,Shared Spaces,Library Media Center,Infrastructure,Utilities & Technology,MC-022,How many floor box locations are provided in the space?,6
@@ -2461,7 +2461,7 @@ HS,Outdoor,Outdoor Spaces,Amenities,Furniture & Equipment,OD-057,Select all that
 HS,Outdoor,Outdoor Spaces,Amenities,Storage,OD-063,How sufficient is the outdoor storage for play equipment and materials?,12
 HS,Outdoor,Outdoor Spaces,Function,Adjacency & Access,OD-053,"Is the habitat located in a relatively low-traffic area of the campus (i.e., adequate separation from student egress points, playground areas, produce gardens, etc.)?",0
 HS,Outdoor,Outdoor Spaces,Function,Adjacency & Access,OD-061,Are the play areas easily accessible for after-hours community use?,1
-HS,Outdoor,Outdoor Spaces,Function,Availability,OD-030,Is there a play field?,0
+HS,Outdoor,Outdoor Spaces,Function,Availability,OD-030,Is there a play field?,9
 HS,Outdoor,Outdoor Spaces,Function,Availability,OD-034,Is there an outdoor studio?,6
 HS,Outdoor,Outdoor Spaces,Function,Availability,OD-041,Is there a produce garden?,6
 HS,Outdoor,Outdoor Spaces,Function,Availability,OD-045,Is there a habitat garden?,6
@@ -2473,4 +2473,4 @@ HS,Outdoor,Outdoor Spaces,Infrastructure,Utilities & Technology,OD-059,Select al
 HS,Outdoor,Outdoor Spaces,Infrastructure,Utilities & Technology,OD-060,Select all that are present (additional green stormwater features),0
 HS,Outdoor,Outdoor Spaces,Observational,Observational,OD-064,Can outdoor environments function as extensions of the educational environment? (check all that apply),0
 HS,Outdoor,Outdoor Spaces,Observational,Observational,OD-065,"Students are observed utilizing the outdoor learning spaces (gardens, outdoor studios, etc.).",0
-HS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-033,Does the play field have site lighting to allow for safe evening use?,6
+HS,Outdoor,Outdoor Spaces,Occupant Experience,Safety & Supervision,OD-033,Does the play field have site lighting to allow for safe evening use?,0

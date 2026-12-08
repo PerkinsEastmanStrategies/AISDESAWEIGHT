@@ -33,7 +33,7 @@ export function isNonScoringQuestion(
 }
 
 const ELEMENTARY_UNSCORED_QUESTION_IDS = new Set(["DC-008"])
-const HIGH_SCHOOL_UNSCORED_QUESTION_IDS = new Set(["OD-030"])
+const HIGH_SCHOOL_UNSCORED_QUESTION_IDS = new Set<string>()
 
 export function isElementarySchoolClass(schoolClass?: string | null): boolean {
   const value = String(schoolClass ?? "").trim().toUpperCase()
@@ -45,7 +45,7 @@ export function isHighSchoolClass(schoolClass?: string | null): boolean {
   return value === "HIGH" || value === "HS" || value === "HIGH SCHOOL"
 }
 
-/** Recorded at that school level but not scored (DC-008 at ES, OD-030 at HS). */
+/** Recorded at that school level but not scored (DC-008 at ES). */
 export function isUnscoredAtSchoolClass(
   questionId: string | null | undefined,
   schoolClass?: string | null,
