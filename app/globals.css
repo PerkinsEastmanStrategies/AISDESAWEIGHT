@@ -117,11 +117,13 @@ input[type="range"] {
   }
 }
 
-.report-digital-summary::-webkit-details-marker {
+.report-digital-summary::-webkit-details-marker,
+.space-score-card > summary::-webkit-details-marker {
   display: none;
 }
 
-.report-digital-summary {
+.report-digital-summary,
+.space-score-card > summary {
   list-style: none;
 }
 

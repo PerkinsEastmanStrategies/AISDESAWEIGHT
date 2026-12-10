@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { ChevronDown, Printer } from "lucide-react"
+import { ChevronDown, LayoutGrid, List, Printer } from "lucide-react"
 import { AisdLogo } from "@/components/aisd-logo"
 import { ReportTip } from "@/components/report-tip"
 import { SCORE_BANDS, scoreBandLabel } from "@/lib/format"
@@ -39,7 +39,10 @@ import { OVERVIEW_SECTION_KEY } from "@/lib/qa-principal-notes"
 import type { SchoolIndexEntry, SchoolLevel, SchoolScorecard, ScoreNode } from "@/lib/types"
 
 const OBS_STORAGE_PREFIX = "esa-report-observations:v2:"
+const SPACE_LAYOUT_KEY = "esa-report-space-layout"
 const SR_ONLY = "sr-only print:hidden"
+
+type SpaceLayout = "table" | "digital"
 
 type ObservationEdits = {
   lines: [string, string, string]
@@ -444,9 +447,72 @@ function ReportFooter({
 }
 
 function openDigitalSectionsForPrint() {
-  document.querySelectorAll(".report-digital details").forEach((node) => {
+  document.querySelectorAll(".report-print-root details").forEach((node) => {
     ;(node as HTMLDetailsElement).open = true
   })
+}
+
+function readStoredSpaceLayout(fallback: SpaceLayout): SpaceLayout {
+  if (typeof window === "undefined") return fallback
+  try {
+    const saved = window.localStorage.getItem(SPACE_LAYOUT_KEY)
+    if (saved === "table" || saved === "digital") return saved
+  } catch {
+    /* ignore */
+  }
+  return fallback
+}
+
+function SpaceLayoutToggle({
+  value,
+  onChange,
+  digital,
+}: {
+  value: SpaceLayout
+  onChange: (next: SpaceLayout) => void
+  digital: boolean
+}) {
+  const options: Array<{ id: SpaceLayout; label: string; hint: string; icon: typeof LayoutGrid }> = [
+    { id: "table", label: "Table", hint: "Category grid with detail cards below", icon: LayoutGrid },
+    { id: "digital", label: "Digital", hint: "Stacked list with collapsible charts", icon: List },
+  ]
+  return (
+    <div
+      className={
+        digital
+          ? "grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200"
+          : "grid grid-cols-2 gap-1 rounded-full bg-slate-100 p-1"
+      }
+      role="group"
+      aria-label="Report layout"
+    >
+      {options.map((option) => {
+        const Icon = option.icon
+        const active = value === option.id
+        return (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={active}
+            title={option.hint}
+            onClick={() => onChange(option.id)}
+            className={
+              digital
+                ? `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76] ${
+                    active ? "bg-slate-900 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"
+                  }`
+                : `inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76] ${
+                    active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
+                  }`
+            }
+          >
+            <Icon size={14} aria-hidden />
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 function DigitalSection({
@@ -725,17 +791,30 @@ function SpaceScoreCard({
     ...categoryAlts,
   ])
   return (
-    <article role="img" aria-label={spaceAlt} className="rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-3">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <ReportTip text={tip} label={`${space.label} category chart`}>
-          <h5 className="min-w-0 text-[15px] font-semibold leading-snug text-slate-900 print:truncate print:text-sm">{space.label}</h5>
-        </ReportTip>
-        <ScoreChip
-          score={space.score}
-          className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
-        />
-      </div>
-      <div className="space-y-3">
+    <article className="rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-3">
+      <details className="group space-score-card" open>
+        <summary
+          className="flex cursor-pointer list-none items-start justify-between gap-3 marker:content-none [-webkit-tap-highlight-color:transparent] [&::-webkit-details-marker]:hidden"
+          onClick={(event) => {
+            if ((event.target as HTMLElement).closest("button")) event.preventDefault()
+          }}
+        >
+          <ReportTip text={tip} label={`${space.label} category chart`}>
+            <h5 className="min-w-0 text-[15px] font-semibold leading-snug text-slate-900 print:truncate print:text-sm">{space.label}</h5>
+          </ReportTip>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ScoreChip
+              score={space.score}
+              className="rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
+            />
+            <ChevronDown
+              size={16}
+              aria-hidden
+              className="text-slate-400 transition-transform group-open:rotate-180 print:hidden"
+            />
+          </div>
+        </summary>
+      <div className="mt-3 space-y-3" role="img" aria-label={spaceAlt}>
         {categories.map((category) => {
           const node = tree.find((item) => item.label === category)
           const score = node?.score ?? spaceTypeCategoryScore(space, category)
@@ -786,7 +865,46 @@ function SpaceScoreCard({
           )
         })}
       </div>
+      </details>
     </article>
+  )
+}
+
+function SpaceScoreCards({
+  spaces,
+  categories,
+  tip,
+  collapsible = false,
+  stacked = false,
+}: {
+  spaces: Array<{ space: ScoreNode }>
+  categories: string[]
+  tip?: string
+  collapsible?: boolean
+  stacked?: boolean
+}) {
+  const grid = (
+    <div
+      className={`grid gap-3 print:grid-cols-2 ${stacked ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}
+      role="list"
+      aria-label="Space type charts"
+    >
+      {spaces.map((row) => (
+        <div key={`${row.space.id}-detail`} role="listitem">
+          <SpaceScoreCard space={row.space} categories={categories} tip={tip} />
+        </div>
+      ))}
+    </div>
+  )
+  if (!collapsible) return <div className={stacked ? "" : "mt-4 print:mt-4"}>{grid}</div>
+  return (
+    <details className="group mt-4 rounded-2xl bg-slate-50/90 ring-1 ring-slate-200/80 open:bg-slate-50 print:mt-4 print:contents print:ring-0" open>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-slate-800 marker:content-none [-webkit-tap-highlight-color:transparent] print:hidden [&::-webkit-details-marker]:hidden">
+        Detailed space scores
+        <ChevronDown size={16} aria-hidden className="text-slate-400 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="px-3 pb-3 print:p-0">{grid}</div>
+    </details>
   )
 }
 
@@ -824,22 +942,46 @@ export function CampusReport({
   const overviewObservations = campusObservationSlots(card, fleet, schoolLevel, expectedSpaces)
   const unconstrained = meeting || publicView
   const digital = publicView
+  const defaultLayout: SpaceLayout = publicView ? "digital" : "table"
+  const [spaceLayout, setSpaceLayout] = useState<SpaceLayout>(defaultLayout)
+  const tableLayout = spaceLayout === "table"
   const tips = publicView ? PUBLIC_REPORT_TIPS : null
   const esaAlt = `Overall educational suitability score ${scoreNumber(card.existingOnly)}${
     scoreBandLabel(card.existingOnly) ? `, ${scoreBandLabel(card.existingOnly)} band` : ""
   }.`
 
   useEffect(() => {
-    if (!digital) return
+    setSpaceLayout(readStoredSpaceLayout(defaultLayout))
+  }, [defaultLayout])
+
+  useEffect(() => {
     window.addEventListener("beforeprint", openDigitalSectionsForPrint)
     return () => window.removeEventListener("beforeprint", openDigitalSectionsForPrint)
-  }, [digital])
+  }, [])
 
   return (
     <ReportPaletteContext.Provider value={palette}>
     <ReportFitProvider>
     <div className={`report-print-root print:space-y-0 ${digital ? "report-digital space-y-4 sm:space-y-5" : "space-y-3"}`}>
-      <div className={`print:hidden ${digital ? "pb-1" : "flex flex-wrap items-center justify-end gap-2"}`}>
+      <div
+        className={`print:hidden ${
+          digital
+            ? "flex flex-col gap-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+            : "flex flex-wrap items-center justify-between gap-2"
+        }`}
+      >
+        <SpaceLayoutToggle
+          value={spaceLayout}
+          digital={digital}
+          onChange={(next) => {
+            setSpaceLayout(next)
+            try {
+              window.localStorage.setItem(SPACE_LAYOUT_KEY, next)
+            } catch {
+              /* ignore */
+            }
+          }}
+        />
         <button
           type="button"
           onClick={() => {
@@ -1136,20 +1278,20 @@ export function CampusReport({
 
             <DigitalSection digital={digital} title="Space types" heading="h3">
               <div className={digital ? "print:mt-5" : "mt-5"}>
-                <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
+                <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital && !tableLayout ? "hidden print:flex" : "flex"}`}>
                   <ReportTip text={tips?.spaceTypeTable} label={`${focus.label} space types`}>
                     <h4 className="text-sm font-semibold text-slate-900">Space types</h4>
                   </ReportTip>
                   <ScoreLegend tip={tips?.scoreLegend} />
                 </div>
-                {digital ? (
+                {digital && !tableLayout ? (
                   <div className="mb-4 print:hidden">
                     <ScoreLegend tip={tips?.scoreLegend} />
                   </div>
                 ) : null}
-                {digital ? <SpaceTypeStack rows={spaceRows} categories={categories} /> : null}
-                <div className={digital ? "hidden print:block" : ""}>
-                  <table className="w-full table-fixed border-collapse text-[12px]">
+                {tableLayout ? null : <div className="print:hidden"><SpaceTypeStack rows={spaceRows} categories={categories} /></div>}
+                <div className={`${tableLayout ? "" : "hidden print:block"} overflow-x-auto`}>
+                  <table className="w-full min-w-[36rem] table-fixed border-collapse text-[12px] print:min-w-0">
                     <caption className={SR_ONLY}>
                       {spaceTypeTableCaption(
                         focus.label,
@@ -1213,20 +1355,28 @@ export function CampusReport({
                     </p>
                   </ReportTip>
                 ) : null}
+                {tableLayout ? (
+                  <div className="print:hidden">
+                    <SpaceScoreCards
+                      spaces={scoredSpaces.map((row) => ({ space: row.space! }))}
+                      categories={categories}
+                      tip={tips?.spaceTypeChart}
+                      collapsible
+                    />
+                  </div>
+                ) : null}
               </div>
             </DigitalSection>
 
-            <DigitalSection digital={digital} title="Charts" heading="h3">
-              <div
-                className={`grid gap-3 print:mt-4 print:grid-cols-2 ${digital ? "grid-cols-1" : "mt-4 grid-cols-2"}`}
-                role="list"
-                aria-label={`${focus.label} space type charts`}
-              >
-                {scoredSpaces.map((row) => (
-                  <div key={`${row.space!.id}-detail`} role="listitem">
-                    <SpaceScoreCard space={row.space!} categories={categories} tip={tips?.spaceTypeChart} />
-                  </div>
-                ))}
+            <DigitalSection digital={digital && !tableLayout} title="Charts" heading="h3">
+              <div className={tableLayout ? "hidden print:block" : ""}>
+                <SpaceScoreCards
+                  spaces={scoredSpaces.map((row) => ({ space: row.space! }))}
+                  categories={categories}
+                  tip={tips?.spaceTypeChart}
+                  stacked={digital && !tableLayout}
+                  collapsible={!digital}
+                />
               </div>
             </DigitalSection>
             <ReportFooter page={3 + index} total={totalPages} schoolName={name} digital={digital} />

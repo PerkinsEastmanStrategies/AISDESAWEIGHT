@@ -954,6 +954,7 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
                 />
                 <p className="mt-2 text-xs text-slate-500">
                   Uses saved QA answer edits and revised category weights. Grade-type averages use the same edited scores.
+                  Use Table for the category grid with collapsible detail cards, or Digital for the stacked list.
                 </p>
               </div>
               {loadError ? <p className="text-sm text-red-600">{loadError}</p> : null}
