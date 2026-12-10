@@ -19,8 +19,9 @@ import {
 export const runtime = "nodejs"
 
 const DEFAULT_PHOTOS_BUCKET = "ESA Pictures"
-const MAX_PHOTOS = 250
+const MAX_PHOTOS = 2_000
 const MAX_DEPTH = 8
+const LIST_PAGE_SIZE = 1000
 
 function supabaseUrl(): string {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
@@ -78,28 +79,35 @@ interface ResponseRow {
 
 async function listPrefix(prefix: string): Promise<StorageListEntry[]> {
   const key = supabaseKey()
-  const response = await fetch(
-    `${supabaseUrl()}/storage/v1/object/list/${encodeURIComponent(photosBucket())}`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        apikey: key,
-        "Content-Type": "application/json",
+  const entries: StorageListEntry[] = []
+  for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
+    const response = await fetch(
+      `${supabaseUrl()}/storage/v1/object/list/${encodeURIComponent(photosBucket())}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${key}`,
+          apikey: key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prefix,
+          limit: LIST_PAGE_SIZE,
+          offset,
+          sortBy: { column: "name", order: "asc" },
+        }),
       },
-      body: JSON.stringify({
-        prefix,
-        limit: 1000,
-        offset: 0,
-        sortBy: { column: "name", order: "asc" },
-      }),
-    },
-  )
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "")
-    throw new Error(detail || `Supabase list failed (${response.status})`)
+    )
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "")
+      throw new Error(detail || `Supabase list failed (${response.status})`)
+    }
+    const page = (await response.json()) as StorageListEntry[]
+    if (!Array.isArray(page) || !page.length) break
+    entries.push(...page)
+    if (page.length < LIST_PAGE_SIZE) break
   }
-  return (await response.json()) as StorageListEntry[]
+  return entries
 }
 
 async function walkImages(prefix: string, results: string[], depth: number): Promise<void> {
@@ -180,10 +188,8 @@ async function loadLinkedPhotos(schoolId: string, roomId: string, roomName: stri
   }
 
   const photosByKey = new Map<string, QaPhoto[]>()
-  const commentCount = new Map<string, number>()
   for (const row of responses) {
     const key = `${row.survey_session_id}::${row.room_id}`
-    if (row.comment?.trim()) commentCount.set(key, (commentCount.get(key) ?? 0) + 1)
     for (const url of photoUrlsFromValue(row.photos)) {
       const photo = linkedPhotoFromUrl({
         url,
@@ -198,31 +204,23 @@ async function loadLinkedPhotos(schoolId: string, roomId: string, roomName: stri
     }
   }
 
-  function score(room: RoomRow) {
-    const key = `${room.survey_session_id}::${room.room_id}`
-    return (
-      (photosByKey.get(key)?.length ?? 0) * 10 +
-      photoUrlsFromValue(room.general_photos).length * 8 +
-      (commentCount.get(key) ?? 0)
-    )
-  }
-
-  const bestRoom = rooms.reduce((best, room) => (score(room) > score(best) ? room : best), rooms[0]!)
-  const bestKey = `${bestRoom.survey_session_id}::${bestRoom.room_id}`
   const photos: QaPhoto[] = []
   const seen = new Set<string>()
-  for (const photo of photosByKey.get(bestKey) ?? []) addPhoto(photos, seen, photo)
-  for (const url of photoUrlsFromValue(bestRoom.general_photos)) {
-    addPhoto(
-      photos,
-      seen,
-      linkedPhotoFromUrl({
-        url,
-        questionId: null,
-        roomId: bestRoom.room_id,
-        bucket: photosBucket(),
-      }),
-    )
+  for (const room of rooms) {
+    const key = `${room.survey_session_id}::${room.room_id}`
+    for (const photo of photosByKey.get(key) ?? []) addPhoto(photos, seen, photo)
+    for (const url of photoUrlsFromValue(room.general_photos)) {
+      addPhoto(
+        photos,
+        seen,
+        linkedPhotoFromUrl({
+          url,
+          questionId: null,
+          roomId: room.room_id,
+          bucket: photosBucket(),
+        }),
+      )
+    }
   }
 
   return {
@@ -230,9 +228,7 @@ async function loadLinkedPhotos(schoolId: string, roomId: string, roomName: stri
     folderNames: roomFolderAliases(
       roomId,
       roomName,
-      bestRoom.room_id,
-      bestRoom.room_number,
-      bestRoom.school_room_number,
+      ...rooms.flatMap((room) => [room.room_id, room.room_number, room.school_room_number]),
     ),
   }
 }

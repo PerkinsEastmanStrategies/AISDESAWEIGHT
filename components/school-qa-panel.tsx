@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react"
 import { Trash2 } from "lucide-react"
 import { FloorPlanPanel } from "@/components/floor-plan-panel"
 import {
+  OtherRoomPhotos,
   PhotoLightbox,
   PhotoThumbs,
   generalPhotoSpaceLabel,
+  leftoverQuestionPhotos,
   partitionRoomPhotos,
   useRoomPhotos,
 } from "@/components/room-photos"
@@ -168,6 +170,10 @@ export function SchoolQaPanel({
     const used = new Set(displayQuestions.questionIds)
     return Object.entries(notes.comments).filter(([questionId]) => !used.has(questionId))
   }, [notes.comments, displayQuestions.questionIds])
+  const leftoverPhotos = useMemo(
+    () => leftoverQuestionPhotos(photosByQuestion, displayQuestions.questionIds),
+    [photosByQuestion, displayQuestions.questionIds],
+  )
   const matrixRooms = useMemo(() => {
     if (selectedRoomId || !selectedSpace?.label) return []
     const wanted = canonicalName(selectedSpace.label)
@@ -421,6 +427,7 @@ export function SchoolQaPanel({
                     )}
                   </div>
                 </div>
+                <OtherRoomPhotos photos={leftoverPhotos} onOpen={setActivePhotoUrl} />
                 {notesLoading ? (
                   <p className="mb-4 text-sm text-slate-500">Loading notes…</p>
                 ) : notesError ? (

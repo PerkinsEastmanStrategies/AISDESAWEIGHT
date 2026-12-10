@@ -84,6 +84,39 @@ export function partitionRoomPhotos(photos: RoomPhoto[]) {
   return { general, byQuestion }
 }
 
+export function leftoverQuestionPhotos(
+  byQuestion: Record<string, RoomPhoto[]>,
+  visibleQuestionIds: Iterable<string>,
+): RoomPhoto[] {
+  const used = new Set([...visibleQuestionIds].map((id) => String(id).trim()).filter(Boolean))
+  const extra: RoomPhoto[] = []
+  for (const [questionId, list] of Object.entries(byQuestion)) {
+    if (!used.has(questionId)) extra.push(...list)
+  }
+  return extra
+}
+
+export function OtherRoomPhotos({
+  photos,
+  onOpen,
+}: {
+  photos: RoomPhoto[]
+  onOpen: (url: string) => void
+}) {
+  if (!photos.length) return null
+  return (
+    <div className="mt-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 px-4 py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">Other photos</p>
+      <p className="mt-1 text-sm leading-snug text-slate-700">
+        Taken in this room for questions that are no longer shown here.
+      </p>
+      <div className="mt-3">
+        <PhotoThumbs photos={photos} onOpen={onOpen} />
+      </div>
+    </div>
+  )
+}
+
 export function generalPhotoSpaceLabel(photo: RoomPhoto, fallback: string): string {
   const parts = photo.path.split("/").filter(Boolean)
   const index = parts.findIndex((part) => part.toLowerCase() === "prewalk")
