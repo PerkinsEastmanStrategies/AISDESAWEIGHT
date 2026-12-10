@@ -5,6 +5,7 @@ import Link from "next/link"
 import { AtSign, BadgeCheck, Building2, ClipboardCheck, FileText, GitCompare, LayoutGrid, MessageSquare, RefreshCw, RotateCcw } from "lucide-react"
 import { AisdLogo } from "@/components/aisd-logo"
 import { CampusReport } from "@/components/campus-report"
+import { FullAssessmentDownload } from "@/components/full-assessment-download"
 import { useQaEdits, useSchoolSnapshots } from "@/components/use-school-snapshots"
 import { SchoolCompareRadial } from "@/components/school-compare-radial"
 import { AisdDecisionPanel } from "@/components/aisd-decision-panel"
@@ -370,12 +371,16 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
     if (!option) return scored
     return { ...scored, schoolId: option.schoolId, schoolName: option.schoolName }
   }, [qaAligned, resolver, baseline, qaOptions, activeQaSchoolId])
-  const reportCard = useMemo(() => {
-    if (view !== "report" || !resolver || !levelWeights || !qaEditsReady) return null
+  const reportSnapshot = useMemo(() => {
+    if (view !== "report" || !levelWeights || !qaEditsReady) return null
     const snapshot = snapshots[reportSchoolId]
     if (!snapshot) return null
-    return scoreSchool(prepareReportSnapshot(snapshot, discardedRooms, qaEdits, levelWeights), resolver)
-  }, [view, resolver, levelWeights, snapshots, reportSchoolId, discardedRooms, qaEdits, qaEditsReady])
+    return prepareReportSnapshot(snapshot, discardedRooms, qaEdits, levelWeights)
+  }, [view, levelWeights, snapshots, reportSchoolId, discardedRooms, qaEdits, qaEditsReady])
+  const reportCard = useMemo(() => {
+    if (!reportSnapshot || !resolver) return null
+    return scoreSchool(reportSnapshot, resolver)
+  }, [reportSnapshot, resolver])
   const reportSchool = levelOptions.find((school) => school.schoolId === reportSchoolId) ?? null
   const fleetPending = showingFleet && fleetSource.some((school) => !snapshots[school.schoolId])
   const activeHandoff = handoffForSchool(handoffs, activeQaSchoolId)
@@ -955,7 +960,15 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
                 <p className="mt-2 text-xs text-slate-500">
                   Uses saved QA answer edits and revised category weights. Grade-type averages use the same edited scores.
                   Use Table for the category grid with collapsible detail cards, or Digital for the stacked list.
+                  The full assessment download is every walked question and answer, not the public score report.
                 </p>
+                {reportSnapshot ? (
+                  <FullAssessmentDownload
+                    snapshot={reportSnapshot}
+                    axisOrder={focusAreaOrder}
+                    overallScore={reportCard?.existingOnly}
+                  />
+                ) : null}
               </div>
               {loadError ? <p className="text-sm text-red-600">{loadError}</p> : null}
               {qaEditsError ? <p className="text-sm text-red-600">{qaEditsError}</p> : null}
