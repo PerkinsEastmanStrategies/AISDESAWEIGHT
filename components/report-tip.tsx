@@ -7,10 +7,14 @@ export function ReportTip({
   text,
   label,
   children,
+  compact = false,
+  tone = "default",
 }: {
   text?: string
   label: string
   children?: ReactNode
+  compact?: boolean
+  tone?: "default" | "onDark"
 }) {
   const tooltipId = useId()
   const rootRef = useRef<HTMLSpanElement>(null)
@@ -49,15 +53,21 @@ export function ReportTip({
         }}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
-        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76] print:hidden"
+        className={`inline-flex shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76] print:hidden ${
+          compact ? "h-4 w-4" : "h-5 w-5"
+        } ${
+          tone === "onDark"
+            ? "text-white/75 hover:bg-white/15 hover:text-white"
+            : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+        }`}
       >
-        <CircleHelp size={14} aria-hidden />
+        <CircleHelp size={compact ? 12 : 14} aria-hidden />
       </button>
       {open ? (
         <span
           id={tooltipId}
           role="tooltip"
-          className="absolute left-0 top-full z-40 mt-1 w-64 max-w-[min(16rem,calc(100vw-2rem))] rounded-lg bg-slate-900 px-2.5 py-2 text-left text-xs font-normal normal-case tracking-normal text-white"
+          className="absolute left-0 top-full z-50 mt-1 w-72 max-w-[min(18rem,calc(100vw-2.5rem))] rounded-lg bg-slate-900 px-2.5 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-white shadow-lg"
         >
           {text}
         </span>

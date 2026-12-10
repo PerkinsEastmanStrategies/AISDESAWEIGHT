@@ -5,7 +5,12 @@ import { ChevronDown, LayoutGrid, List, Printer } from "lucide-react"
 import { AisdLogo } from "@/components/aisd-logo"
 import { ReportTip } from "@/components/report-tip"
 import { SCORE_BANDS, scoreBandLabel } from "@/lib/format"
-import { PUBLIC_REPORT_TIPS } from "@/lib/public-report-copy"
+import {
+  PUBLIC_REPORT_TIPS,
+  focusAreaTip,
+  reportTermTip,
+  spaceTypeTip,
+} from "@/lib/public-report-copy"
 import {
   REPORT_PALETTES,
   hexToRgba,
@@ -154,7 +159,23 @@ function ScoreText({
   )
 }
 
-function ScoreLegend({ tip }: { tip?: string } = {}) {
+function TermTip({
+  label,
+  children,
+  compact = false,
+}: {
+  label: string
+  children?: ReactNode
+  compact?: boolean
+}) {
+  return (
+    <ReportTip text={reportTermTip(label)} label={label} compact={compact}>
+      {children ?? <span>{label}</span>}
+    </ReportTip>
+  )
+}
+
+function ScoreLegend({ tip = PUBLIC_REPORT_TIPS.scoreLegend }: { tip?: string } = {}) {
   const palette = useReportPalette()
   return (
     <ReportTip text={tip} label="score color bands">
@@ -176,7 +197,13 @@ function ScoreLegend({ tip }: { tip?: string } = {}) {
   )
 }
 
-function AverageTickLegend({ label = "Grade-type average", tip }: { label?: string; tip?: string }) {
+function AverageTickLegend({
+  label = "Grade-type average",
+  tip = PUBLIC_REPORT_TIPS.gradeTypeAverage,
+}: {
+  label?: string
+  tip?: string
+}) {
   const palette = useReportPalette()
   return (
     <ReportTip text={tip} label={label}>
@@ -226,10 +253,12 @@ function ReportBar({
   label,
   score,
   average,
+  tip,
 }: {
   label: string
   score: number | null
   average?: number | null
+  tip?: string
 }) {
   const palette = useReportPalette()
   return (
@@ -239,7 +268,9 @@ function ReportBar({
       className="grid min-w-0 grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-3"
     >
       <div aria-hidden className="min-w-0">
-        <p className="mb-1.5 break-words text-[15px] font-medium leading-snug text-slate-800 print:mb-1 print:text-[13px]">{label}</p>
+        <ReportTip text={tip ?? reportTermTip(label)} label={label}>
+          <p className="mb-1.5 break-words text-[15px] font-medium leading-snug text-slate-800 print:mb-1 print:text-[13px]">{label}</p>
+        </ReportTip>
         <div className="relative h-3.5 overflow-visible rounded-full bg-slate-200 print:h-3">
           {score != null ? (
             <div
@@ -281,7 +312,9 @@ function CategoryBreakdownCard({
         <ul className="mt-2 divide-y divide-slate-100">
           {subs.map((sub) => (
             <li key={sub.id} className="flex min-w-0 items-center justify-between gap-3 py-1">
-              <span className="min-w-0 break-words text-[13px] leading-snug text-slate-600 print:text-[12px]">{reportDisplayLabel(sub.label)}</span>
+              <TermTip label={sub.label} compact>
+                <span className="min-w-0 break-words text-[13px] leading-snug text-slate-600 print:text-[12px]">{reportDisplayLabel(sub.label)}</span>
+              </TermTip>
               <ScoreChip
                 score={sub.score}
                 className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
@@ -527,6 +560,7 @@ function SpaceLayoutToggle({
 function DigitalSection({
   digital,
   title,
+  tip,
   defaultOpen = true,
   trailing,
   heading = "h2",
@@ -534,6 +568,7 @@ function DigitalSection({
 }: {
   digital: boolean
   title: ReactNode
+  tip?: string
   defaultOpen?: boolean
   trailing?: ReactNode
   heading?: "h2" | "h3"
@@ -551,8 +586,21 @@ function DigitalSection({
         if (next !== open) setOpen(next)
       }}
     >
-      <summary className="report-digital-summary flex cursor-pointer items-center gap-3 px-4 py-4 text-left marker:content-none [-webkit-tap-highlight-color:transparent] print:hidden">
-        <TitleTag className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-900">{title}</TitleTag>
+      <summary
+        className="report-digital-summary flex cursor-pointer items-center gap-3 px-4 py-4 text-left marker:content-none [-webkit-tap-highlight-color:transparent] print:hidden"
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("button")) event.preventDefault()
+        }}
+      >
+        <TitleTag className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-slate-900">
+          {tip ? (
+            <ReportTip text={tip} label={typeof title === "string" ? title : "section"}>
+              {title}
+            </ReportTip>
+          ) : (
+            title
+          )}
+        </TitleTag>
         {trailing ? <span className="shrink-0">{trailing}</span> : null}
         <ChevronDown
           size={20}
@@ -596,7 +644,9 @@ function DigitalFocusBlock({
             <span className="h-px min-w-8 flex-1 bg-slate-400/70" aria-hidden />
           </div>
           <div className="mt-2 flex items-start justify-between gap-3">
-            <h2 className="min-w-0 text-xl font-semibold leading-tight tracking-tight text-slate-900">{title}</h2>
+            <ReportTip text={focusAreaTip(title)} label={`${title} focus score`}>
+              <h2 className="min-w-0 text-xl font-semibold leading-tight tracking-tight text-slate-900">{title}</h2>
+            </ReportTip>
             <ScoreChip
               score={score}
               className="shrink-0 rounded-lg px-2.5 py-1 text-base font-bold tabular-nums"
@@ -621,9 +671,11 @@ function SpaceTypeStack({
       {rows.map((row) => (
         <li key={row.space?.id ?? `missing:${row.label}`} className="rounded-2xl bg-slate-50 px-4 py-3.5">
           <div className="flex items-start justify-between gap-3">
-            <p className={`text-[15px] font-semibold leading-snug ${row.missing ? "italic text-slate-400" : "text-slate-900"}`}>
-              {row.label}
-            </p>
+            <ReportTip text={row.missing ? PUBLIC_REPORT_TIPS.missingSpaces : spaceTypeTip(row.label)} label={row.label}>
+              <p className={`text-[15px] font-semibold leading-snug ${row.missing ? "italic text-slate-400" : "text-slate-900"}`}>
+                {row.label}
+              </p>
+            </ReportTip>
             {row.missing ? (
               <span className="shrink-0 pt-0.5 text-sm text-slate-400">Not scored</span>
             ) : (
@@ -637,7 +689,11 @@ function SpaceTypeStack({
             <dl className="mt-3 space-y-2.5">
               {categories.map((category) => (
                 <div key={category} className="flex items-center justify-between gap-3">
-                  <dt className="text-sm text-slate-600">{category}</dt>
+                  <dt className="min-w-0 text-sm text-slate-600">
+                    <TermTip label={category} compact>
+                      <span>{category}</span>
+                    </TermTip>
+                  </dt>
                   <dd>
                     <ScoreChip
                       score={row.space ? spaceTypeCategoryScore(row.space, category) : null}
@@ -667,7 +723,9 @@ function FocusCompareStack({
         const avg = averageFocuses.find((item) => item.label === area.label)?.score
         return (
           <li key={area.id} className="flex items-center gap-3 py-3.5 first:pt-0 last:pb-0">
-            <p className="min-w-0 flex-1 text-[15px] leading-snug text-slate-800">{area.label}</p>
+            <ReportTip text={focusAreaTip(area.label)} label={area.label}>
+              <p className="min-w-0 flex-1 text-[15px] leading-snug text-slate-800">{area.label}</p>
+            </ReportTip>
             <ScoreChip
               score={area.score}
               className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
@@ -808,7 +866,7 @@ function SpaceScoreCard({
             if ((event.target as HTMLElement).closest("button")) event.preventDefault()
           }}
         >
-          <ReportTip text={tip} label={`${space.label} category chart`}>
+          <ReportTip text={tip ?? spaceTypeTip(space.label)} label={`${space.label} category chart`}>
             <h5 className="min-w-0 text-[15px] font-semibold leading-snug text-slate-900 print:truncate print:text-sm">{space.label}</h5>
           </ReportTip>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -833,7 +891,9 @@ function SpaceScoreCard({
             <div key={category}>
               <div className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-2">
                 <div>
-                  <p className="text-[13px] font-medium text-slate-700 print:text-[11px]">{category}</p>
+                  <TermTip label={category} compact>
+                    <p className="text-[13px] font-medium text-slate-700 print:text-[11px]">{category}</p>
+                  </TermTip>
                   <ScoreFillBar score={score} className="mt-1 h-2.5 print:h-2" />
                 </div>
                 <ScoreText score={score} className="text-right text-[13px] font-semibold tabular-nums print:text-[11px]" />
@@ -844,7 +904,9 @@ function SpaceScoreCard({
                     {subs.map((sub) => (
                       <div key={sub.id} className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-2">
                         <div>
-                          <p className="text-[12px] leading-snug text-slate-600">{reportDisplayLabel(sub.label)}</p>
+                          <TermTip label={sub.label} compact>
+                            <p className="text-[12px] leading-snug text-slate-600">{reportDisplayLabel(sub.label)}</p>
+                          </TermTip>
                           <ScoreFillBar score={sub.score} className="mt-1 h-2" />
                         </div>
                         <ScoreText
@@ -908,8 +970,15 @@ function SpaceScoreCards({
   if (!collapsible) return <div className={stacked ? "" : "mt-4 print:mt-4"}>{grid}</div>
   return (
     <details className="group mt-4 rounded-2xl bg-slate-50/90 ring-1 ring-slate-200/80 open:bg-slate-50 print:mt-4 print:contents print:ring-0" open>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-slate-800 marker:content-none [-webkit-tap-highlight-color:transparent] print:hidden [&::-webkit-details-marker]:hidden">
-        Detailed space scores
+      <summary
+        className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-slate-800 marker:content-none [-webkit-tap-highlight-color:transparent] print:hidden [&::-webkit-details-marker]:hidden"
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("button")) event.preventDefault()
+        }}
+      >
+        <ReportTip text={PUBLIC_REPORT_TIPS.detailedScores} label="detailed space scores">
+          Detailed space scores
+        </ReportTip>
         <ChevronDown size={16} aria-hidden className="text-slate-400 transition-transform group-open:rotate-180" />
       </summary>
       <div className="px-3 pb-3 print:p-0">{grid}</div>
@@ -955,7 +1024,7 @@ export function CampusReport({
   const [spaceLayout, setSpaceLayout] = useState<SpaceLayout>(defaultLayout)
   const tableLayout = spaceLayout === "table"
   const layoutStorageKey = spaceLayoutStorageKey(publicView)
-  const tips = publicView ? PUBLIC_REPORT_TIPS : null
+  const tips = PUBLIC_REPORT_TIPS
   const esaAlt = `Overall educational suitability score ${scoreNumber(card.existingOnly)}${
     scoreBandLabel(card.existingOnly) ? `, ${scoreBandLabel(card.existingOnly)} band` : ""
   }.`
@@ -985,18 +1054,20 @@ export function CampusReport({
             : "flex flex-wrap items-center justify-between gap-2"
         }`}
       >
-        <SpaceLayoutToggle
-          value={spaceLayout}
-          digital={digital}
-          onChange={(next) => {
-            setSpaceLayout(next)
-            try {
-              window.localStorage.setItem(layoutStorageKey, next)
-            } catch {
-              /* ignore */
-            }
-          }}
-        />
+        <ReportTip text={tips.tableLayout} label="report layout">
+          <SpaceLayoutToggle
+            value={spaceLayout}
+            digital={digital}
+            onChange={(next) => {
+              setSpaceLayout(next)
+              try {
+                window.localStorage.setItem(layoutStorageKey, next)
+              } catch {
+                /* ignore */
+              }
+            }}
+          />
+        </ReportTip>
         <button
           type="button"
           onClick={() => {
@@ -1036,15 +1107,13 @@ export function CampusReport({
                   [Address]
                 </p>
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: hexToRgba("#ffffff", 0.62) }}>
-                  {publicView ? (
-                    <ReportTip text={tips?.snapshotDate} label="report dates">
-                      <span>
-                        Snapshot {scoresAsOf || prepared} · Prepared {prepared}
-                      </span>
-                    </ReportTip>
-                  ) : (
-                    `Scores include QA edits · Snapshot ${scoresAsOf || prepared} · Prepared ${prepared} · Perkins Eastman · AISD ESA`
-                  )}
+                  <ReportTip text={tips.snapshotDate} label="report dates" tone="onDark">
+                    <span>
+                      {publicView
+                        ? `Snapshot ${scoresAsOf || prepared} · Prepared ${prepared}`
+                        : `Scores include QA edits · Snapshot ${scoresAsOf || prepared} · Prepared ${prepared} · Perkins Eastman · AISD ESA`}
+                    </span>
+                  </ReportTip>
                 </p>
               </div>
               <div
@@ -1052,14 +1121,16 @@ export function CampusReport({
                 role="img"
                 aria-label={esaAlt}
               >
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">ESA</p>
+                <ReportTip text={tips.esaScore} label="educational suitability score">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">ESA</p>
+                </ReportTip>
                 <ScoreText score={card.existingOnly} className="text-[1.75rem] font-bold leading-none tabular-nums sm:text-3xl print:text-3xl" />
               </div>
             </div>
           </div>
         </div>
 
-        <DigitalSection digital={digital} title="Campus snapshot">
+        <DigitalSection digital={digital} title="Campus snapshot" tip={tips.esaExplainer}>
           <div
             className={`grid gap-4 print:mt-3 print:grid-cols-[minmax(13.5rem,15.5rem)_minmax(0,1fr)] print:gap-3 ${
               digital
@@ -1068,7 +1139,7 @@ export function CampusReport({
             }`}
           >
             <div className="rounded-2xl bg-slate-50 px-4 py-4 ring-1 ring-slate-200 print:py-3">
-              <ReportTip text={tips?.esaScore} label="educational suitability score">
+              <ReportTip text={tips.esaScore} label="educational suitability score">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Educational Suitability</p>
               </ReportTip>
               <ScoreText
@@ -1087,23 +1158,23 @@ export function CampusReport({
               storageKey={`${card.schoolId}:overview`}
               preset={overviewObservations}
               readOnly={publicView}
-              tip={tips?.observations}
+              tip={tips.observations}
               digital={digital}
             />
           </div>
         </DigitalSection>
         {publicView ? null : renderSectionNotes?.(OVERVIEW_SECTION_KEY, "Campus overview")}
 
-        <DigitalSection digital={digital} title="Focus areas at a glance">
+        <DigitalSection digital={digital} title="Focus areas at a glance" tip={tips.focusGlance}>
           <div className={digital ? "print:mt-4" : "mt-4"}>
             <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
-              <ReportTip text={tips?.focusGlance} label="focus areas at a glance">
+              <ReportTip text={tips.focusGlance} label="focus areas at a glance">
                 <h4 className="text-sm font-semibold text-slate-900">ESA focus areas at a glance</h4>
               </ReportTip>
-              <AverageTickLegend tip={tips?.gradeTypeAverage} />
+              <AverageTickLegend tip={tips.gradeTypeAverage} />
             </div>
             <div className={`mb-4 print:hidden ${digital ? "" : "hidden"}`}>
-              <AverageTickLegend tip={tips?.gradeTypeAverage} />
+              <AverageTickLegend tip={tips.gradeTypeAverage} />
             </div>
             <div className="space-y-3 print:space-y-2" role="list" aria-label="ESA focus areas at a glance">
               {focuses.map((area) => (
@@ -1124,6 +1195,7 @@ export function CampusReport({
                       label={shortFocus(area.label)}
                       score={area.score}
                       average={average.focusAreas.find((item) => item.label === area.label)?.score}
+                      tip={focusAreaTip(area.label)}
                     />
                   )}
                 </div>
@@ -1152,10 +1224,10 @@ export function CampusReport({
             digital ? "grid-cols-1" : "mt-4 grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]"
           }`}
         >
-          <DigitalSection digital={digital} title="Campus vs grade-type average">
+          <DigitalSection digital={digital} title="Campus vs grade-type average" tip={tips.campusVsAverage}>
             <div className="flex min-h-0 flex-col">
               <div className={digital ? "hidden print:block" : ""}>
-                <ReportTip text={tips?.campusVsAverage} label="campus versus grade-type average">
+                <ReportTip text={tips.campusVsAverage} label="campus versus grade-type average">
                   <h4 className="text-sm font-semibold text-slate-900">Campus vs grade-type average</h4>
                 </ReportTip>
               </div>
@@ -1176,7 +1248,9 @@ export function CampusReport({
                       <th scope="col" className="w-[58%] border border-slate-200 px-2 py-1.5 text-left font-semibold">Focus area</th>
                       <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">Campus</th>
                       <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">
-                        <abbr title="Grade-type average">Avg</abbr>
+                        <ReportTip text={PUBLIC_REPORT_TIPS.gradeTypeAverage} label="grade-type average" compact>
+                          <abbr title="Grade-type average">Avg</abbr>
+                        </ReportTip>
                       </th>
                     </tr>
                   </thead>
@@ -1194,21 +1268,21 @@ export function CampusReport({
                 </table>
               </div>
               <div className="mt-3">
-                <ScoreLegend tip={tips?.scoreLegend} />
+                <ScoreLegend tip={tips.scoreLegend} />
               </div>
             </div>
           </DigitalSection>
-          <DigitalSection digital={digital} title="Campus-wide categories">
+          <DigitalSection digital={digital} title="Campus-wide categories" tip={tips.campusWideCategories}>
             <div className="min-w-0">
               <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
-                <ReportTip text={tips?.campusWideCategories} label="campus-wide categories">
+                <ReportTip text={tips.campusWideCategories} label="campus-wide categories">
                   <h4 className="text-sm font-semibold text-slate-900">Campus-wide categories</h4>
                 </ReportTip>
-                <AverageTickLegend tip={tips?.gradeTypeAverage} />
+                <AverageTickLegend tip={tips.gradeTypeAverage} />
               </div>
               {digital ? (
                 <div className="mb-4 print:hidden">
-                  <AverageTickLegend tip={tips?.gradeTypeAverage} />
+                  <AverageTickLegend tip={tips.gradeTypeAverage} />
                 </div>
               ) : null}
               <div
@@ -1267,7 +1341,7 @@ export function CampusReport({
                 </div>
               </div>
               <div className="text-right">
-                <ReportTip text={tips?.focusScore} label={`${focus.label} focus score`}>
+                <ReportTip text={tips.focusScore} label={`${focus.label} focus score`}>
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Focus score</p>
                 </ReportTip>
                 <ScoreText score={focus.score} className="text-4xl font-bold tabular-nums" />
@@ -1278,30 +1352,30 @@ export function CampusReport({
               </div>
             </div>
 
-            <DigitalSection digital={digital} title="Observations" heading="h3">
+            <DigitalSection digital={digital} title="Observations" heading="h3" tip={tips.observations}>
               <div className={digital ? "print:mt-5" : "mt-5"}>
                 <Observations
                   storageKey={`${card.schoolId}:${focus.label}`}
                   preset={focusObservationSlots(focus, card, fleet, schoolLevel, expectedSpaces)}
                   readOnly={publicView}
-                  tip={tips?.observations}
+                  tip={tips.observations}
                   digital={digital}
                 />
                 {publicView ? null : renderSectionNotes?.(focus.label, focus.label)}
               </div>
             </DigitalSection>
 
-            <DigitalSection digital={digital} title="Space types" heading="h3">
+            <DigitalSection digital={digital} title="Space types" heading="h3" tip={tips.spaceTypeTable}>
               <div className={digital ? "print:mt-5" : "mt-5"}>
                 <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital && !tableLayout ? "hidden print:flex" : "flex"}`}>
-                  <ReportTip text={tips?.spaceTypeTable} label={`${focus.label} space types`}>
+                  <ReportTip text={tips.spaceTypeTable} label={`${focus.label} space types`}>
                     <h4 className="text-sm font-semibold text-slate-900">Space types</h4>
                   </ReportTip>
-                  <ScoreLegend tip={tips?.scoreLegend} />
+                  <ScoreLegend tip={tips.scoreLegend} />
                 </div>
                 {digital && !tableLayout ? (
                   <div className="mb-4 print:hidden">
-                    <ScoreLegend tip={tips?.scoreLegend} />
+                    <ScoreLegend tip={tips.scoreLegend} />
                   </div>
                 ) : null}
                 {tableLayout ? null : <div className="print:hidden"><SpaceTypeStack rows={spaceRows} categories={categories} /></div>}
@@ -1323,7 +1397,9 @@ export function CampusReport({
                           scope="col"
                           className="w-[22%] border border-slate-200 px-2 py-1.5 text-left font-semibold uppercase tracking-wide"
                         >
-                          Space type
+                          <ReportTip text={tips.spaceTypeTable} label="space types" compact>
+                            Space type
+                          </ReportTip>
                         </th>
                         {categories.map((category) => (
                           <th
@@ -1331,11 +1407,15 @@ export function CampusReport({
                             scope="col"
                             className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold leading-tight"
                           >
-                            {category}
+                            <TermTip label={category} compact>
+                              {category}
+                            </TermTip>
                           </th>
                         ))}
                         <th scope="col" className="border border-slate-200 px-1.5 py-1.5 text-center font-semibold">
-                          Total
+                          <ReportTip text={tips.spaceTypeChart} label="space type total" compact>
+                            Total
+                          </ReportTip>
                         </th>
                       </tr>
                     </thead>
@@ -1364,7 +1444,7 @@ export function CampusReport({
                   </table>
                 </div>
                 {hasMissingSpaces ? (
-                  <ReportTip text={tips?.missingSpaces} label="missing space types">
+                  <ReportTip text={tips.missingSpaces} label="missing space types">
                     <p className="mt-3 text-sm leading-relaxed text-slate-500 print:mt-2 print:text-[11px] print:leading-snug">
                       Missing space types are accounted for in the Space Sufficiency calculation.
                     </p>
@@ -1375,7 +1455,7 @@ export function CampusReport({
                     <SpaceScoreCards
                       spaces={scoredSpaces.map((row) => ({ space: row.space! }))}
                       categories={categories}
-                      tip={tips?.spaceTypeChart}
+                      tip={tips.spaceTypeChart}
                       collapsible
                     />
                   </div>
@@ -1383,12 +1463,12 @@ export function CampusReport({
               </div>
             </DigitalSection>
 
-            <DigitalSection digital={digital && !tableLayout} title="Charts" heading="h3">
+            <DigitalSection digital={digital && !tableLayout} title="Charts" heading="h3" tip={tips.detailedScores}>
               <div className={tableLayout ? "hidden print:block" : ""}>
                 <SpaceScoreCards
                   spaces={scoredSpaces.map((row) => ({ space: row.space! }))}
                   categories={categories}
-                  tip={tips?.spaceTypeChart}
+                  tip={tips.spaceTypeChart}
                   stacked={digital && !tableLayout}
                   collapsible={!digital}
                 />
