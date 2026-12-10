@@ -40,6 +40,7 @@ import type { SchoolIndexEntry, SchoolLevel, SchoolScorecard, ScoreNode } from "
 
 const OBS_STORAGE_PREFIX = "esa-report-observations:v2:"
 const SPACE_LAYOUT_KEY = "esa-report-space-layout"
+const PUBLIC_SPACE_LAYOUT_KEY = "esa-report-space-layout-public"
 const SR_ONLY = "sr-only print:hidden"
 
 type SpaceLayout = "table" | "digital"
@@ -235,10 +236,10 @@ function ReportBar({
     <div
       role="img"
       aria-label={reportBarAlt(label, score, average)}
-      className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-3"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-3"
     >
-      <div aria-hidden>
-        <p className="mb-1.5 text-[15px] font-medium leading-snug text-slate-800 print:mb-1 print:text-[13px]">{label}</p>
+      <div aria-hidden className="min-w-0">
+        <p className="mb-1.5 break-words text-[15px] font-medium leading-snug text-slate-800 print:mb-1 print:text-[13px]">{label}</p>
         <div className="relative h-3.5 overflow-visible rounded-full bg-slate-200 print:h-3">
           {score != null ? (
             <div
@@ -274,13 +275,13 @@ function CategoryBreakdownCard({
 }) {
   const subs = categorySubcategories(category)
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-2.5">
+    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-2.5">
       <ReportBar label={category.label} score={category.score} average={average} />
       {subs.length ? (
         <ul className="mt-2 divide-y divide-slate-100">
           {subs.map((sub) => (
-            <li key={sub.id} className="flex items-center justify-between gap-3 py-1">
-              <span className="text-[13px] leading-snug text-slate-600 print:text-[12px]">{reportDisplayLabel(sub.label)}</span>
+            <li key={sub.id} className="flex min-w-0 items-center justify-between gap-3 py-1">
+              <span className="min-w-0 break-words text-[13px] leading-snug text-slate-600 print:text-[12px]">{reportDisplayLabel(sub.label)}</span>
               <ScoreChip
                 score={sub.score}
                 className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
@@ -452,10 +453,18 @@ function openDigitalSectionsForPrint() {
   })
 }
 
-function readStoredSpaceLayout(fallback: SpaceLayout): SpaceLayout {
+function spaceLayoutStorageKey(publicView: boolean): string {
+  return publicView ? PUBLIC_SPACE_LAYOUT_KEY : SPACE_LAYOUT_KEY
+}
+
+function isNarrowReportScreen(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches
+}
+
+function readStoredSpaceLayout(storageKey: string, fallback: SpaceLayout): SpaceLayout {
   if (typeof window === "undefined") return fallback
   try {
-    const saved = window.localStorage.getItem(SPACE_LAYOUT_KEY)
+    const saved = window.localStorage.getItem(storageKey)
     if (saved === "table" || saved === "digital") return saved
   } catch {
     /* ignore */
@@ -535,7 +544,7 @@ function DigitalSection({
   if (!digital) return <>{children}</>
   return (
     <details
-      className="group rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/80 print:contents"
+      className="group min-w-0 max-w-full rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/80 print:contents"
       open={open}
       onToggle={(event) => {
         const next = event.currentTarget.open
@@ -577,8 +586,8 @@ function DigitalFocusBlock({
 }) {
   if (!digital) return <>{children}</>
   return (
-    <section id={`focus-${focusId}`} className="scroll-mt-36 print:contents">
-      <div className="rounded-[1.75rem] bg-slate-200/70 p-3 sm:p-4 print:contents print:p-0">
+    <section id={`focus-${focusId}`} className="min-w-0 max-w-full scroll-mt-36 print:contents">
+      <div className="min-w-0 rounded-[1.75rem] bg-slate-200/70 p-3 sm:p-4 print:contents print:p-0">
         <header className="mb-3 px-1 pt-1 print:hidden">
           <div className="flex items-center gap-3">
             <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
@@ -742,7 +751,7 @@ function ReportPage({
       <section
         className={`report-page box-border print:mx-auto print:h-[8.5in] print:w-[11in] print:max-w-none print:overflow-hidden print:bg-white print:p-8 print:shadow-none print:ring-0 ${
           digital
-            ? "w-full max-w-full bg-transparent p-0 shadow-none ring-0"
+            ? "w-full min-w-0 max-w-full overflow-x-hidden bg-transparent p-0 shadow-none ring-0"
             : "mx-auto w-[11in] max-w-full bg-white p-8 shadow-sm ring-1 ring-slate-200"
         }`}
       >
@@ -791,7 +800,7 @@ function SpaceScoreCard({
     ...categoryAlts,
   ])
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-3">
+    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 print:rounded-xl print:p-3">
       <details className="group space-score-card" open>
         <summary
           className="flex cursor-pointer list-none items-start justify-between gap-3 marker:content-none [-webkit-tap-highlight-color:transparent] [&::-webkit-details-marker]:hidden"
@@ -885,12 +894,12 @@ function SpaceScoreCards({
 }) {
   const grid = (
     <div
-      className={`grid gap-3 print:grid-cols-2 ${stacked ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}
+      className={`grid min-w-0 gap-3 print:grid-cols-2 ${stacked ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}
       role="list"
       aria-label="Space type charts"
     >
       {spaces.map((row) => (
-        <div key={`${row.space.id}-detail`} role="listitem">
+        <div key={`${row.space.id}-detail`} className="min-w-0" role="listitem">
           <SpaceScoreCard space={row.space} categories={categories} tip={tip} />
         </div>
       ))}
@@ -945,14 +954,20 @@ export function CampusReport({
   const defaultLayout: SpaceLayout = publicView ? "digital" : "table"
   const [spaceLayout, setSpaceLayout] = useState<SpaceLayout>(defaultLayout)
   const tableLayout = spaceLayout === "table"
+  const layoutStorageKey = spaceLayoutStorageKey(publicView)
   const tips = publicView ? PUBLIC_REPORT_TIPS : null
   const esaAlt = `Overall educational suitability score ${scoreNumber(card.existingOnly)}${
     scoreBandLabel(card.existingOnly) ? `, ${scoreBandLabel(card.existingOnly)} band` : ""
   }.`
 
   useEffect(() => {
-    setSpaceLayout(readStoredSpaceLayout(defaultLayout))
-  }, [defaultLayout])
+    const stored = readStoredSpaceLayout(layoutStorageKey, defaultLayout)
+    if (publicView && isNarrowReportScreen()) {
+      setSpaceLayout("digital")
+      return
+    }
+    setSpaceLayout(stored)
+  }, [defaultLayout, layoutStorageKey, publicView])
 
   useEffect(() => {
     window.addEventListener("beforeprint", openDigitalSectionsForPrint)
@@ -962,7 +977,7 @@ export function CampusReport({
   return (
     <ReportPaletteContext.Provider value={palette}>
     <ReportFitProvider>
-    <div className={`report-print-root print:space-y-0 ${digital ? "report-digital space-y-4 sm:space-y-5" : "space-y-3"}`}>
+    <div className={`report-print-root min-w-0 max-w-full print:space-y-0 ${digital ? "report-digital space-y-4 sm:space-y-5" : "space-y-3"}`}>
       <div
         className={`print:hidden ${
           digital
@@ -976,7 +991,7 @@ export function CampusReport({
           onChange={(next) => {
             setSpaceLayout(next)
             try {
-              window.localStorage.setItem(SPACE_LAYOUT_KEY, next)
+              window.localStorage.setItem(layoutStorageKey, next)
             } catch {
               /* ignore */
             }
@@ -1197,7 +1212,7 @@ export function CampusReport({
                 </div>
               ) : null}
               <div
-                className={`grid gap-3 print:grid-cols-2 print:gap-2.5 ${digital ? "grid-cols-1" : "grid-cols-2"}`}
+                className={`grid min-w-0 gap-3 print:grid-cols-2 print:gap-2.5 ${digital ? "grid-cols-1" : "grid-cols-2"}`}
                 role="list"
                 aria-label="Campus-wide category charts"
               >
@@ -1205,7 +1220,7 @@ export function CampusReport({
                   .filter((node) => !isHiddenReportLabel(node.label))
                   .sort((a, b) => categories.indexOf(a.label) - categories.indexOf(b.label))
                   .map((node) => (
-                    <div key={node.id} role="listitem">
+                    <div key={node.id} className="min-w-0" role="listitem">
                       <CategoryBreakdownCard
                         category={node}
                         average={average.categories.find((item) => item.label === node.label)?.score}
@@ -1290,7 +1305,7 @@ export function CampusReport({
                   </div>
                 ) : null}
                 {tableLayout ? null : <div className="print:hidden"><SpaceTypeStack rows={spaceRows} categories={categories} /></div>}
-                <div className={`${tableLayout ? "" : "hidden print:block"} overflow-x-auto`}>
+                <div className={`${tableLayout ? "" : "hidden print:block"} min-w-0 max-w-full overflow-x-auto`}>
                   <table className="w-full min-w-[36rem] table-fixed border-collapse text-[12px] print:min-w-0">
                     <caption className={SR_ONLY}>
                       {spaceTypeTableCaption(

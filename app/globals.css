@@ -128,11 +128,19 @@ input[type="range"] {
 }
 
 @media screen {
+  .report-digital {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
   .report-digital .report-page {
     height: auto !important;
     width: 100% !important;
-    max-width: none !important;
-    overflow: visible !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
     background: transparent !important;
     box-shadow: none !important;
   }

@@ -52,7 +52,7 @@ export function PublicReportApp({
   }
 
   return (
-    <div className="min-h-dvh bg-slate-100 text-slate-900">
+    <div className="min-h-dvh min-w-0 max-w-full overflow-x-hidden bg-slate-100 text-slate-900">
       <a
         href="#public-report-main"
         className="skip-link absolute left-3 top-[-3rem] z-50 rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 ring-2 ring-[#243A76] focus:top-3"
@@ -123,7 +123,7 @@ export function PublicReportApp({
         </div>
       </div>
 
-      <main id="public-report-main" className="mx-auto w-full max-w-4xl px-4 py-4 sm:px-5 sm:py-5" tabIndex={-1}>
+      <main id="public-report-main" className="mx-auto w-full min-w-0 max-w-4xl px-4 py-4 sm:px-5 sm:py-5" tabIndex={-1}>
         {report.error ? (
           <p className="text-sm text-red-700" role="alert">
             {report.error}
