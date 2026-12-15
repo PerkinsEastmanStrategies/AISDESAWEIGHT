@@ -604,12 +604,6 @@ export function WeightingApp({ schoolOptions }: { schoolOptions: SchoolIndexEntr
               </button>
             ) : null}
             <Link
-              href="/principal"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 print:hidden"
-            >
-              Principal meetings
-            </Link>
-            <Link
               href="/public-report"
               className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 print:hidden"
             >

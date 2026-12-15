@@ -334,10 +334,10 @@ function ordinal(value: number): string {
 }
 
 function quartileLabel(quartile: 1 | 2 | 3 | 4): string {
-  if (quartile === 1) return "the top quartile"
-  if (quartile === 2) return "the second quartile"
-  if (quartile === 3) return "the third quartile"
-  return "the bottom quartile"
+  if (quartile === 1) return "the top quarter"
+  if (quartile === 2) return "the second quarter"
+  if (quartile === 3) return "the third quarter"
+  return "the bottom quarter"
 }
 
 export function scoreQuartile(
@@ -377,32 +377,18 @@ function vsAveragePhrase(score: number | null | undefined, average: number | nul
   const avg = roundScore(average)
   if (campus == null || avg == null) return null
   const delta = campus - avg
-  if (delta >= 5) return `${bold(`${delta} points above`)} the grade-band average of ${bold(avg)}`
-  if (delta <= -5) return `${bold(`${Math.abs(delta)} points below`)} the grade-band average of ${bold(avg)}`
-  if (delta > 0) return `${bold("slightly above")} the grade-band average of ${bold(avg)}`
-  if (delta < 0) return `${bold("slightly below")} the grade-band average of ${bold(avg)}`
-  return `${bold("in line with")} the grade-band average of ${bold(avg)}`
-}
-
-function missingSpaceNames(scored: ScoreNode[], expected: string[]): string[] {
-  const scoredNames = scored.filter((space) => space.score != null).map((space) => space.label)
-  return expected.filter((name) => !scoredNames.some((scoredName) => namesMatch(scoredName, name)))
+  if (delta >= 5) return `${bold(`${delta} points above`)} the average of ${bold(avg)}`
+  if (delta <= -5) return `${bold(`${Math.abs(delta)} points below`)} the average of ${bold(avg)}`
+  if (delta > 0) return `${bold("a little above")} the average of ${bold(avg)}`
+  if (delta < 0) return `${bold("a little below")} the average of ${bold(avg)}`
+  return `${bold("about the same as")} the average of ${bold(avg)}`
 }
 
 function spaceHighLowSentence(
   scored: Array<{ label: string; score: number; focus?: string }>,
-  missing: string[] | null,
   emptyScored: string,
 ): string {
-  const missingSentence =
-    missing == null
-      ? ""
-      : missing.length
-        ? `${formatNameList(missing.map(bold))} ${missing.length === 1 ? "was" : "were"} not assessed.`
-        : "No expected space types were missing from this assessment."
-  if (!scored.length) {
-    return `${emptyScored}${missingSentence ? ` ${missingSentence}` : ""}`
-  }
+  if (!scored.length) return emptyScored
   const rounded = scored.map((item) => ({
     ...item,
     score: Math.round(item.score),
@@ -415,10 +401,26 @@ function spaceHighLowSentence(
     item.focus ? `${item.label} in ${shortFocus(item.focus)}` : item.label
   if (high.length === rounded.length) {
     return rounded.length === 1
-      ? `${bold(labelOf(rounded[0]))} is the only scored space type, at ${bold(max)}.${missingSentence ? ` ${missingSentence}` : ""}`
-      : `All scored space types are tied at ${bold(max)}.${missingSentence ? ` ${missingSentence}` : ""}`
+      ? `${bold(labelOf(rounded[0]))} is the only space type with a score, at ${bold(max)}.`
+      : `Every space type with a score is tied at ${bold(max)}.`
   }
-  return `${formatNameList(high.map((item) => bold(labelOf(item))))} scored the highest at ${bold(max)}, and ${formatNameList(low.map((item) => bold(labelOf(item))))} scored the lowest at ${bold(min)}.${missingSentence ? ` ${missingSentence}` : ""}`
+  return `${formatNameList(high.map((item) => bold(labelOf(item))))} scored highest at ${bold(max)}, and ${formatNameList(low.map((item) => bold(labelOf(item))))} scored lowest at ${bold(min)}.`
+}
+
+/** Short meanings for the third observation. Kept to a phrase so the line stays readable. */
+const CATEGORY_GLOSS: Record<string, string> = {
+  Infrastructure: "systems, finishes, and technology",
+  Amenities: "furniture, storage, and display",
+  "Occupant Experience": "comfort, appearance, and supervision",
+  Function: "layout and flexibility, and adjacency and access to nearby spaces",
+  Size: "whether there is enough room",
+  "Wrap Around Services": "supports such as clinic and counseling",
+  Supervision: "whether staff can see and supervise",
+}
+
+function categoryWithMeaning(label: string): string {
+  const gloss = CATEGORY_GLOSS[label]
+  return gloss ? `${bold(label)} (${gloss})` : bold(label)
 }
 
 function categorySentence(nodes: ScoreNode[], empty: string): string {
@@ -440,14 +442,15 @@ function categorySentence(nodes: ScoreNode[], empty: string): string {
   const high = scored.filter((item) => item.score === max)
   const low = scored.filter((item) => item.score === min)
   const rest = scored.filter((item) => item.score !== max && item.score !== min)
+  const named = (label: string) => categoryWithMeaning(label)
   if (high.length === scored.length) {
     return scored.length === 1
-      ? `${bold(scored[0].label)} scored ${bold(scored[0].score)}.`
-      : `${joinList(scored.map((item) => bold(item.label)))} are grouped tightly, each scoring ${bold(max)}.`
+      ? `${named(scored[0].label)} scored ${bold(scored[0].score)}.`
+      : `${joinList(scored.map((item) => named(item.label)))} are close together. Each one scored ${bold(max)}.`
   }
-  const lead = `${joinList(high.map((item) => bold(item.label)))} ${high.length === 1 ? "is" : "are"} the strongest ${high.length === 1 ? "category" : "categories"} at ${bold(max)}, and ${joinList(low.map((item) => bold(item.label)))} ${low.length === 1 ? "is" : "are"} the weakest at ${bold(min)}.`
+  const lead = `${joinList(high.map((item) => named(item.label)))} ${high.length === 1 ? "is" : "are"} highest at ${bold(max)}, and ${joinList(low.map((item) => named(item.label)))} ${low.length === 1 ? "is" : "are"} lowest at ${bold(min)}.`
   if (!rest.length) return lead
-  return `${lead} ${joinList(rest.map((item) => `${bold(item.label)} scored ${bold(item.score)}`))}.`
+  return `${lead} ${joinList(rest.map((item) => `${named(item.label)} scored ${bold(item.score)}`))}.`
 }
 
 export function focusSpaceTableRows(
@@ -493,7 +496,7 @@ export function campusObservationSlots(
   card: SchoolScorecard,
   fleet: SchoolScorecard[],
   schoolLevel: SchoolLevel,
-  expectedSpaces: Record<string, string[]>,
+  _expectedSpaces: Record<string, string[]>,
 ): [string, string, string] {
   const name = displaySchoolName(card.schoolName)
   const band = gradeBandLabel(schoolLevel)
@@ -503,11 +506,11 @@ export function campusObservationSlots(
   const vs = vsAveragePhrase(card.existingOnly, average)
   const score = roundScore(card.existingOnly)
 
-  let first = `${name} does not yet have a campus ESA score, so it cannot be placed in a grade-band quartile among walked ${band}.`
+  let first = `${name} does not have a campus score yet, so it cannot be ranked with other ${band}.`
   if (score != null && standing && standing.of <= 1) {
-    first = `${name}'s ESA score is ${bold(score)}. It is currently the only walked ${band.replace(/s$/, "")} with a campus score, so a grade-band quartile is not available yet.`
+    first = `${name}'s ESA score is ${bold(score)}. It is the only ${band.replace(/s$/, "")} with a score so far, so it cannot be ranked yet.`
   } else if (score != null && standing) {
-    first = `Compared with other walked ${band}, ${name}'s ESA score of ${bold(score)} places it in ${bold(quartileLabel(standing.quartile))} (${bold(`${ordinal(standing.rank)} of ${standing.of}`)})`
+    first = `Among other ${band} that have been assessed, ${name}'s score of ${bold(score)} is in ${bold(quartileLabel(standing.quartile))} (${bold(`${ordinal(standing.rank)} of ${standing.of}`)})`
     first += vs ? `, ${vs}.` : "."
   }
 
@@ -516,22 +519,11 @@ export function campusObservationSlots(
       .filter((space) => space.score != null)
       .map((space) => ({ label: space.label, score: space.score as number, focus: focus.label })),
   )
-  const expected = Object.values(expectedSpaces).flat()
-  const uniqueExpected = expected.filter(
-    (name, index) => expected.findIndex((item) => namesMatch(item, name)) === index,
-  )
-  const missing = uniqueExpected.length
-    ? uniqueExpected.filter((name) => !scoredSpaces.some((space) => namesMatch(space.label, name)))
-    : null
-  const second = spaceHighLowSentence(
-    scoredSpaces,
-    missing,
-    "No space types have been scored yet.",
-  )
+  const second = spaceHighLowSentence(scoredSpaces, "No space types have a score yet.")
 
   const third = categorySentence(
     card.categories,
-    "Campus-wide category scores are not available yet.",
+    "Category scores are not ready yet.",
   )
 
   return [first, second, third]
@@ -542,7 +534,7 @@ export function focusObservationSlots(
   card: SchoolScorecard,
   fleet: SchoolScorecard[],
   schoolLevel: SchoolLevel,
-  expectedSpaces: Record<string, string[]>,
+  _expectedSpaces: Record<string, string[]>,
 ): [string, string, string] {
   const name = displaySchoolName(card.schoolName)
   const band = gradeBandLabel(schoolLevel)
@@ -557,28 +549,21 @@ export function focusObservationSlots(
   const vs = vsAveragePhrase(focus.score, average)
   const score = roundScore(focus.score)
 
-  let first = `${name} does not yet have a ${focusName} score, so it cannot be placed in a grade-band quartile among walked ${band} for this focus area.`
+  let first = `${name} does not have a ${focusName} score yet, so it cannot be ranked with other ${band} in this focus area.`
   if (score != null && standing && standing.of <= 1) {
-    first = `${name}'s ${focusName} score is ${bold(score)}. It is currently the only walked ${band.replace(/s$/, "")} with a score in this focus area, so a grade-band quartile is not available yet.`
+    first = `${name}'s ${focusName} score is ${bold(score)}. It is the only ${band.replace(/s$/, "")} with a score in this focus area so far, so it cannot be ranked yet.`
   } else if (score != null && standing) {
-    first = `Compared with other walked ${band}, ${name}'s ${focusName} score of ${bold(score)} places it in ${bold(quartileLabel(standing.quartile))} (${bold(`${ordinal(standing.rank)} of ${standing.of}`)})`
+    first = `Among other ${band} that have been assessed, ${name}'s ${focusName} score of ${bold(score)} is in ${bold(quartileLabel(standing.quartile))} (${bold(`${ordinal(standing.rank)} of ${standing.of}`)})`
     first += vs ? `, ${vs}.` : "."
   }
 
-  const spaces = spaceNodes(focus)
-  const scoredSpaces = spaces
+  const scoredSpaces = spaceNodes(focus)
     .filter((space) => space.score != null)
     .map((space) => ({ label: space.label, score: space.score as number }))
-  const expected = inferredSpacesForFocus(focus, card, fleet, expectedSpaces)
-  const missing = expected.length ? missingSpaceNames(spaces, expected) : null
-  const second = spaceHighLowSentence(
-    scoredSpaces,
-    missing,
-    "No space types have been scored in this focus area yet.",
-  )
+  const second = spaceHighLowSentence(scoredSpaces, "No space types in this focus area have a score yet.")
   const third = categorySentence(
     focusCategoryTree(focus),
-    "Category scores are not available for this focus area yet.",
+    "Category scores are not ready for this focus area yet.",
   )
 
   return [first, second, third]

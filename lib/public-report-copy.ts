@@ -2,7 +2,7 @@ export const PUBLIC_REPORT_TIPS = {
   esaScore:
     "Overall educational suitability of existing campus spaces from the on-site walk. 100 is a strong fit for teaching and learning; lower scores flag spaces that need investment.",
   esaExplainer:
-    "ESA measures how well campus spaces support teaching and learning. AISD pairs it with Facility Condition Index (FCI) and Space Sufficiency for a full picture of building need.",
+    "Representative rooms were assessed and chosen for design intent. A space type the school was not designed to have is left out of the score.",
   observations:
     "Short highlights generated from this campus’s scores compared with other AISD schools of the same grade type. On the QA report you can click a line to edit it.",
   focusGlance:

@@ -26,7 +26,6 @@ import {
   expectedSpacesFromRows,
   focusObservationSlots,
   focusSpaceTableRows,
-  formatPreparedDate,
   isHiddenReportLabel,
   levelAverageLabel,
   campusVsAverageCaption,
@@ -36,7 +35,6 @@ import {
   reportScoreListAlt,
   scoringCategories,
   spaceTypeTableCaption,
-  shortFocus,
   spaceCategoryTree,
   spaceTypeCategoryScore,
 } from "@/lib/report"
@@ -198,7 +196,7 @@ function ScoreLegend({ tip = PUBLIC_REPORT_TIPS.scoreLegend }: { tip?: string } 
 }
 
 function AverageTickLegend({
-  label = "Grade-type average",
+  label = "Average of similar AISD schools",
   tip = PUBLIC_REPORT_TIPS.gradeTypeAverage,
 }: {
   label?: string
@@ -265,9 +263,9 @@ function ReportBar({
     <div
       role="img"
       aria-label={reportBarAlt(label, score, average)}
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-3"
+      className="flex min-w-0 items-center gap-3"
     >
-      <div aria-hidden className="min-w-0">
+      <div aria-hidden className="min-w-0 flex-1">
         <ReportTip text={tip ?? reportTermTip(label)} label={label}>
           <p className="mb-1.5 break-words text-[15px] font-medium leading-snug text-slate-800 print:mb-1 print:text-[13px]">{label}</p>
         </ReportTip>
@@ -290,9 +288,10 @@ function ReportBar({
           ) : null}
         </div>
       </div>
-      <p aria-hidden className="text-right text-base font-semibold tabular-nums text-slate-900 print:text-sm">
-        {scoreNumber(score)}
-      </p>
+      <ScoreChip
+        score={score}
+        className="shrink-0 rounded-md px-1.5 py-0.5 text-sm font-semibold tabular-nums print:px-1 print:text-[12px]"
+      />
     </div>
   )
 }
@@ -315,10 +314,9 @@ function CategoryBreakdownCard({
               <TermTip label={sub.label} compact>
                 <span className="min-w-0 break-words text-[13px] leading-snug text-slate-600 print:text-[12px]">{reportDisplayLabel(sub.label)}</span>
               </TermTip>
-              <ScoreChip
-                score={sub.score}
-                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums"
-              />
+              <span className="w-8 shrink-0 text-right text-[13px] font-semibold tabular-nums text-slate-700 print:text-[12px]">
+                {scoreNumber(sub.score)}
+              </span>
             </li>
           ))}
         </ul>
@@ -639,7 +637,7 @@ function DigitalFocusBlock({
         <header className="mb-3 px-1 pt-1 print:hidden">
           <div className="flex items-center gap-3">
             <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-              Focus area {index} of {total}
+              Part {index} of {total}
             </p>
             <span className="h-px min-w-8 flex-1 bg-slate-400/70" aria-hidden />
           </div>
@@ -710,34 +708,64 @@ function SpaceTypeStack({
   )
 }
 
-function FocusCompareStack({
+function FocusCompareTable({
   focuses,
   averageFocuses,
 }: {
   focuses: ScoreNode[]
   averageFocuses: ScoreNode[]
 }) {
+  const palette = useReportPalette()
+  const rows = focuses.map((area) => ({
+    id: area.id,
+    label: area.label,
+    campus: area.score,
+    average: averageFocuses.find((item) => item.label === area.label)?.score,
+  }))
   return (
-    <ul className="divide-y divide-slate-100 print:hidden">
-      {focuses.map((area) => {
-        const avg = averageFocuses.find((item) => item.label === area.label)?.score
-        return (
-          <li key={area.id} className="flex items-center gap-3 py-3.5 first:pt-0 last:pb-0">
-            <ReportTip text={focusAreaTip(area.label)} label={area.label}>
-              <p className="min-w-0 flex-1 text-[15px] leading-snug text-slate-800">{area.label}</p>
-            </ReportTip>
-            <ScoreChip
-              score={area.score}
-              className="shrink-0 rounded-lg px-2 py-1 text-sm font-bold tabular-nums"
-            />
-            <p className="w-12 shrink-0 text-right text-sm tabular-nums text-slate-500">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide">Avg</span>
-              {scoreNumber(avg)}
-            </p>
-          </li>
-        )
-      })}
-    </ul>
+    <div className="min-w-0 max-w-full overflow-x-auto">
+      <table className="w-full table-fixed border-collapse text-[13px] print:text-[12px]">
+        <caption className={SR_ONLY}>{campusVsAverageCaption(rows)}</caption>
+        <thead>
+          <tr className="bg-slate-50 text-[11px] text-slate-500">
+            <th scope="col" className="w-[50%] border border-slate-200 px-2.5 py-2 text-left font-semibold leading-snug print:px-2 print:py-1.5">
+              Part of the school
+            </th>
+            <th scope="col" className="w-[22%] border border-slate-200 px-2 py-2 text-center font-semibold leading-snug print:py-1.5">
+              This school
+            </th>
+            <th scope="col" className="w-[28%] border border-slate-200 px-2 py-2 text-center font-semibold leading-snug print:py-1.5">
+              <ReportTip text={PUBLIC_REPORT_TIPS.gradeTypeAverage} label="average of similar AISD schools" compact>
+                Similar schools
+              </ReportTip>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const colors = scoreBandColors(row.campus, palette)
+            return (
+              <tr key={row.id}>
+                <th scope="row" className="border border-slate-200 px-2.5 py-2 text-left align-middle font-normal leading-snug text-slate-800 print:px-2 print:py-1.5">
+                  <ReportTip text={focusAreaTip(row.label)} label={row.label}>
+                    <span>{row.label}</span>
+                  </ReportTip>
+                </th>
+                <td
+                  className="border border-slate-200 px-2 py-2 text-center align-middle font-semibold tabular-nums print:py-1.5"
+                  style={{ backgroundColor: colors.bg, color: colors.fg }}
+                >
+                  {scoreNumber(row.campus)}
+                </td>
+                <td className="border border-slate-200 bg-white px-2 py-2 text-center align-middle tabular-nums text-slate-600 print:py-1.5">
+                  {scoreNumber(row.average)}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -977,7 +1005,7 @@ function SpaceScoreCards({
         }}
       >
         <ReportTip text={PUBLIC_REPORT_TIPS.detailedScores} label="detailed space scores">
-          Detailed space scores
+          What makes up each room's score?
         </ReportTip>
         <ChevronDown size={16} aria-hidden className="text-slate-400 transition-transform group-open:rotate-180" />
       </summary>
@@ -1013,8 +1041,6 @@ export function CampusReport({
   const focuses = orderedFocusAreas(card, axisOrder)
   const categories = scoringCategories(card)
   const totalPages = 2 + focuses.length
-  const prepared = formatPreparedDate()
-  const scoresAsOf = formatPreparedDate(school.exportedAt)
   const palette = REPORT_PALETTES.good
   const expectedSpaces = useMemo(() => expectedSpacesFromRows(spaceTypeRows), [spaceTypeRows])
   const overviewObservations = campusObservationSlots(card, fleet, schoolLevel, expectedSpaces)
@@ -1107,13 +1133,7 @@ export function CampusReport({
                   [Address]
                 </p>
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: hexToRgba("#ffffff", 0.62) }}>
-                  <ReportTip text={tips.snapshotDate} label="report dates" tone="onDark">
-                    <span>
-                      {publicView
-                        ? `Snapshot ${scoresAsOf || prepared} · Prepared ${prepared}`
-                        : `Scores include QA edits · Snapshot ${scoresAsOf || prepared} · Prepared ${prepared} · Perkins Eastman · AISD ESA`}
-                    </span>
-                  </ReportTip>
+                  March 2027 Report
                 </p>
               </div>
               <div
@@ -1130,7 +1150,7 @@ export function CampusReport({
           </div>
         </div>
 
-        <DigitalSection digital={digital} title="Campus snapshot" tip={tips.esaExplainer}>
+        <DigitalSection digital={digital} title="How did this school score, and what stands out?" tip={tips.esaExplainer}>
           <div
             className={`grid gap-4 print:mt-3 print:grid-cols-[minmax(13.5rem,15.5rem)_minmax(0,1fr)] print:gap-3 ${
               digital
@@ -1140,7 +1160,7 @@ export function CampusReport({
           >
             <div className="rounded-2xl bg-slate-50 px-4 py-4 ring-1 ring-slate-200 print:py-3">
               <ReportTip text={tips.esaScore} label="educational suitability score">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Educational Suitability</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Overall score</p>
               </ReportTip>
               <ScoreText
                 score={card.existingOnly}
@@ -1148,10 +1168,10 @@ export function CampusReport({
               />
               <p className="sr-only">{esaAlt}</p>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-600 print:text-[11px] print:leading-snug print:text-slate-500">
-                ESA measures how well campus spaces support teaching and learning. It scores the existing campus from the on-site walk.
+                ESA measures how well campus spaces support teaching and learning. A focus area is a major part of campus life, such as learning spaces, arrival, or the outdoors. A space type is a kind of room inside that part, such as a classroom, the main office, or a playground. A category is a main way each room is judged: whether it can do its job, how it feels to be there, what furniture and storage it has, and whether the building systems work. A subcategory is a smaller piece of that judgment, such as layout, comfort, or supervision.
               </p>
               <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600 print:text-[11px] print:leading-snug print:text-slate-500">
-                This score is paired with FCI and Space Sufficiency to create a comprehensive view of the building&apos;s needs.
+                Representative rooms were assessed and chosen based on design intent. Not every school was designed to have every space type. If a space type is not on the campus, it is left out of the score and does not lower it.
               </p>
             </div>
             <Observations
@@ -1164,45 +1184,6 @@ export function CampusReport({
           </div>
         </DigitalSection>
         {publicView ? null : renderSectionNotes?.(OVERVIEW_SECTION_KEY, "Campus overview")}
-
-        <DigitalSection digital={digital} title="Focus areas at a glance" tip={tips.focusGlance}>
-          <div className={digital ? "print:mt-4" : "mt-4"}>
-            <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
-              <ReportTip text={tips.focusGlance} label="focus areas at a glance">
-                <h4 className="text-sm font-semibold text-slate-900">ESA focus areas at a glance</h4>
-              </ReportTip>
-              <AverageTickLegend tip={tips.gradeTypeAverage} />
-            </div>
-            <div className={`mb-4 print:hidden ${digital ? "" : "hidden"}`}>
-              <AverageTickLegend tip={tips.gradeTypeAverage} />
-            </div>
-            <div className="space-y-3 print:space-y-2" role="list" aria-label="ESA focus areas at a glance">
-              {focuses.map((area) => (
-                <div key={area.id} role="listitem">
-                  {digital ? (
-                    <a
-                      href={`#focus-${area.id}`}
-                      className="block rounded-2xl -mx-1 px-1 py-1 text-inherit no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#243A76] print:contents"
-                    >
-                      <ReportBar
-                        label={shortFocus(area.label)}
-                        score={area.score}
-                        average={average.focusAreas.find((item) => item.label === area.label)?.score}
-                      />
-                    </a>
-                  ) : (
-                    <ReportBar
-                      label={shortFocus(area.label)}
-                      score={area.score}
-                      average={average.focusAreas.find((item) => item.label === area.label)?.score}
-                      tip={focusAreaTip(area.label)}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </DigitalSection>
         <ReportFooter page={1} total={totalPages} schoolName={name} digital={digital} />
       </ReportPage>
 
@@ -1217,66 +1198,31 @@ export function CampusReport({
               <h3 className="text-xl font-semibold text-slate-900">{name}</h3>
             </div>
           </div>
-          <p className="text-xs font-semibold text-slate-500">ESA OVERVIEW · Campus {card.campusId.replace(/-PILOT-\d+$/i, "")}</p>
+          <p className="text-xs font-semibold text-slate-500">School overview · Campus {card.campusId.replace(/-PILOT-\d+$/i, "")}</p>
         </div>
         <div
           className={`grid min-h-0 flex-1 items-stretch gap-3 print:mt-4 print:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] print:gap-5 ${
             digital ? "grid-cols-1" : "mt-4 grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)]"
           }`}
         >
-          <DigitalSection digital={digital} title="Campus vs grade-type average" tip={tips.campusVsAverage}>
-            <div className="flex min-h-0 flex-col">
-              <div className={digital ? "hidden print:block" : ""}>
-                <ReportTip text={tips.campusVsAverage} label="campus versus grade-type average">
-                  <h4 className="text-sm font-semibold text-slate-900">Campus vs grade-type average</h4>
+          <DigitalSection digital={digital} title="How does the school compare to other AISD schools with similar grades?" tip={tips.campusVsAverage}>
+            <div className="flex min-h-0 min-w-0 flex-col">
+              <div className={digital ? "mb-3 hidden print:block" : "mb-2"}>
+                <ReportTip text={tips.campusVsAverage} label="how this school compares with similar AISD schools">
+                  <h4 className="text-sm font-semibold leading-snug text-slate-900">How does the school compare to other AISD schools with similar grades?</h4>
                 </ReportTip>
               </div>
-              {digital ? <FocusCompareStack focuses={focuses} averageFocuses={average.focusAreas} /> : null}
-              <div className={digital ? "hidden print:block" : ""}>
-                <table className="mt-2 w-full table-fixed border-collapse text-[13px]">
-                  <caption className={SR_ONLY}>
-                    {campusVsAverageCaption(
-                      focuses.map((area) => ({
-                        label: area.label,
-                        campus: area.score,
-                        average: average.focusAreas.find((item) => item.label === area.label)?.score,
-                      })),
-                    )}
-                  </caption>
-                  <thead>
-                    <tr className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-                      <th scope="col" className="w-[58%] border border-slate-200 px-2 py-1.5 text-left font-semibold">Focus area</th>
-                      <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">Campus</th>
-                      <th scope="col" className="border border-slate-200 px-2 py-1.5 text-center font-semibold">
-                        <ReportTip text={PUBLIC_REPORT_TIPS.gradeTypeAverage} label="grade-type average" compact>
-                          <abbr title="Grade-type average">Avg</abbr>
-                        </ReportTip>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {focuses.map((area) => (
-                      <tr key={area.id}>
-                        <th scope="row" className="border border-slate-200 px-2 py-1.5 text-left font-normal leading-snug text-slate-800">{area.label}</th>
-                        <ScoreCell score={area.score} strong />
-                        <td className="border border-slate-200 px-2 py-1.5 text-center tabular-nums text-slate-500">
-                          {scoreNumber(average.focusAreas.find((item) => item.label === area.label)?.score)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <FocusCompareTable focuses={focuses} averageFocuses={average.focusAreas} />
               <div className="mt-3">
                 <ScoreLegend tip={tips.scoreLegend} />
               </div>
             </div>
           </DigitalSection>
-          <DigitalSection digital={digital} title="Campus-wide categories" tip={tips.campusWideCategories}>
+          <DigitalSection digital={digital} title="How did the school do on the main things each room is judged on?" tip={tips.campusWideCategories}>
             <div className="min-w-0">
               <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital ? "hidden print:flex" : "flex"}`}>
-                <ReportTip text={tips.campusWideCategories} label="campus-wide categories">
-                  <h4 className="text-sm font-semibold text-slate-900">Campus-wide categories</h4>
+                <ReportTip text={tips.campusWideCategories} label="how the school scored on the main room judgments">
+                  <h4 className="text-sm font-semibold leading-snug text-slate-900">How did the school do on the main things each room is judged on?</h4>
                 </ReportTip>
                 <AverageTickLegend tip={tips.gradeTypeAverage} />
               </div>
@@ -1310,7 +1256,7 @@ export function CampusReport({
 
       {digital ? (
         <div className="print:hidden px-1 pt-2 pb-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Scoring focus areas</p>
+          <p className="text-sm font-semibold text-slate-600">How did each part of the campus score?</p>
           <div className="mt-2 h-px bg-slate-300" />
         </div>
       ) : null}
@@ -1335,14 +1281,14 @@ export function CampusReport({
                 <AisdLogo className="h-10 w-auto" />
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: palette.navy }}>
-                    Scoring focus area
+                    Part of the campus
                   </p>
                   <h3 className="text-xl font-semibold text-slate-900">{focus.label}</h3>
                 </div>
               </div>
               <div className="text-right">
                 <ReportTip text={tips.focusScore} label={`${focus.label} focus score`}>
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Focus score</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Score for this part</p>
                 </ReportTip>
                 <ScoreText score={focus.score} className="text-4xl font-bold tabular-nums" />
                 <p className="sr-only">
@@ -1365,11 +1311,11 @@ export function CampusReport({
               </div>
             </DigitalSection>
 
-            <DigitalSection digital={digital} title="Space types" heading="h3" tip={tips.spaceTypeTable}>
+            <DigitalSection digital={digital} title="How did each kind of room in this area score?" heading="h3" tip={tips.spaceTypeTable}>
               <div className={digital ? "print:mt-5" : "mt-5"}>
                 <div className={`mb-2 flex-wrap items-end justify-between gap-2 ${digital && !tableLayout ? "hidden print:flex" : "flex"}`}>
-                  <ReportTip text={tips.spaceTypeTable} label={`${focus.label} space types`}>
-                    <h4 className="text-sm font-semibold text-slate-900">Space types</h4>
+                  <ReportTip text={tips.spaceTypeTable} label={`${focus.label} room scores`}>
+                    <h4 className="text-sm font-semibold leading-snug text-slate-900">How did each kind of room in this area score?</h4>
                   </ReportTip>
                   <ScoreLegend tip={tips.scoreLegend} />
                 </div>
@@ -1397,8 +1343,8 @@ export function CampusReport({
                           scope="col"
                           className="w-[22%] border border-slate-200 px-2 py-1.5 text-left font-semibold uppercase tracking-wide"
                         >
-                          <ReportTip text={tips.spaceTypeTable} label="space types" compact>
-                            Space type
+                          <ReportTip text={tips.spaceTypeTable} label="kind of room" compact>
+                            Kind of room
                           </ReportTip>
                         </th>
                         {categories.map((category) => (
@@ -1463,7 +1409,7 @@ export function CampusReport({
               </div>
             </DigitalSection>
 
-            <DigitalSection digital={digital && !tableLayout} title="Charts" heading="h3" tip={tips.detailedScores}>
+            <DigitalSection digital={digital && !tableLayout} title="What makes up each room's score?" heading="h3" tip={tips.detailedScores}>
               <div className={tableLayout ? "hidden print:block" : ""}>
                 <SpaceScoreCards
                   spaces={scoredSpaces.map((row) => ({ space: row.space! }))}
